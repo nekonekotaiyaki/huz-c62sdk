@@ -8,6 +8,7 @@ Software Development Kit for Huz on HuC62 chipset Emulation System
 - `src/startup/` 起動コード（`startup.s`）とスタック（`stack.s`）
 - `src/lib/` ドライバーのライブラリ（`huz.a`）
 - `include/huz/` ライブラリのヘッダー
+- `samples/cat/` 見本のゲーム「猫と魚」
 - `tools/build.sh` SDK を作る
 
 ## 作り方
@@ -60,7 +61,7 @@ huzcc game.c -lhuz
 外側を `irq_disable` と `irq_restore` で囲むのが、簡単です。
 
 ## 予定
-1. 見本のゲーム
+1. 見本のゲームの続き（HuC6273 のスプライト版、3D）
 2. PIO（ホストとの通信）と、バックアップメモリのファイル。`huz.a` とは別のライブラリにする
 
 ## License
