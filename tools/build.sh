@@ -4,15 +4,29 @@
 # Desc		: SDK を作る。できたものは、build/ の下に、配るときと同じ並び（lib/ など）で置く
 #
 # 必要なもの:
-#   huzas      PATH にあること（huz-c62dev。ほかの場所なら、環境変数 HUZAS）
+#   huzas、huzcc（huzcp、huzc も）、huzlib
+#              PATH にあること（huz-c62dev。ほかの場所なら、環境変数 HUZAS、HUZCC、HUZLIB）
 #---------------------------------------------------------------------------------------------------
 set -e
 cd "$(dirname "$0")/.."
 OUT=build/lib
+OBJ=build/obj
 HUZAS=${HUZAS:-huzas}
+HUZCC=${HUZCC:-huzcc}
+HUZLIB=${HUZLIB:-huzlib}
 
-mkdir -p "$OUT"
+# 起動コード
+mkdir -p "$OUT" "$OBJ"
 "$HUZAS" -o "$OUT/_startup.o" src/startup/startup.s
 "$HUZAS" -o "$OUT/_stack.o" src/startup/stack.s
 echo "$OUT/_startup.o"
 echo "$OUT/_stack.o"
+
+# ライブラリ。使ったものだけがリンクされるように、1つのソースを1つのオブジェクトにする
+rm -f "$OUT/huz.a"
+for f in src/lib/*.c; do
+	o=$OBJ/$(basename "$f" .c).o
+	"$HUZCC" -O2 -W3 -Iinclude -Isrc/lib -c"$o" "$f"
+	"$HUZLIB" "$OUT/huz.a" "$o"
+done
+echo "$OUT/huz.a"

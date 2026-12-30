@@ -6,13 +6,15 @@ Software Development Kit for Huz on HuC62 chipset Emulation System
 
 ## 内容
 - `src/startup/` 起動コード（`startup.s`）とスタック（`stack.s`）
+- `src/lib/` ドライバーのライブラリ（`huz.a`）
+- `include/huz/` ライブラリのヘッダー
 - `tools/build.sh` SDK を作る
 
 ## 作り方
 ```
-bash tools/build.sh                   # build/lib/ に、_startup.o と _stack.o ができる
+bash tools/build.sh                   # build/lib/ に、_startup.o、_stack.o、huz.a ができる
 ```
-`huzas`（huz-c62dev）が PATH に要ります。ほかの場所なら、環境変数 `HUZAS` で指定します。
+`huzas`、`huzcc`、`huzlib`（huz-c62dev）が PATH に要ります。ほかの場所なら、環境変数 `HUZAS`、`HUZCC`、`HUZLIB` で指定します。
 
 ## 起動コード
 リンクするとき、`_startup.o` を入力の先頭に置きます（プログラムは、0x8000 から実行されるため）。
@@ -20,8 +22,38 @@ bash tools/build.sh                   # build/lib/ に、_startup.o と _stack.o
 本家の SDK の `_startup.o`、`_stack.o` と同じ名前なので、`LINKFILE` のフォルダーを変えるだけで使えます。警告文と10秒の待ちがなく、
 命令キャッシュを有効にしてから `main` を呼びます。違いの一覧は、`src/startup/startup.s` の冒頭にあります。
 
+## ライブラリ
+```
+#include <huz/king.h>
+
+huzcc game.c -lhuz
+```
+
+| ヘッダー | チップ | 名前の始まり |
+|---|---|---|
+| `huz/nt.h` | HuC6261（画面の合成とパレット） | `nt_` |
+| `huz/sup.h` | HuC6270（スプライトとタイル） | `sup_` |
+| `huz/king.h` | HuC6272（KRAM、BG、CD-ROM、データの転送） | `king_` |
+| `huz/rainbow.h` | HuC6271（動画と自然画） | `rainbow_` |
+| `huz/soundbox.h` | HuC6230（PSG、ADPCM） | `soundbox_` |
+| `huz/aurora.h` | HuC6273（3D とスプライト） | `aurora_` |
+
+### 考え方
+最下層の、ドライバーに近いライブラリです。**チップが求める手順はライブラリが行い、意味を決めることはアプリが行います。**
+- 手順: 番号を書いてから値を書く、空きを待つ、長さを入れる、など
+- 意味: どの値を、どの並びで、いつ書くか
+
+そのため、次のものはありません。使いやすくするラッパーは、アプリの仕事です。
+- 初期化の関数。レジスタは、アプリが決める
+- 書いた値の控えなど、中で持つ変数
+- 値の範囲の検査
+
+レジスタとビットの名前は、読んで分かる言葉にしました。マニュアルでの呼び名は、ヘッダーのコメントの `< >` にあります。
+
+割り込みの中と外で同じチップを使うときは、間に入られないように、アプリで守ってください（番号と値の、2回に分けて書くため）。
+
 ## 予定
-1. ライブラリとヘッダー
+1. 割り込み、タイマー、パッド
 2. 見本のゲーム
 
 ## License
