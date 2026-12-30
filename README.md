@@ -1,6 +1,6 @@
 # huz-c62sdk
 
-Software Development Kit for Huz on HuC62 chipsets Emulation System
+Software Development Kit for Huz on HuC62 chipset Emulation System
 
 ゲームに入るもの（リンクするもの、ヘッダー、見本のゲーム）を置くリポジトリです。
 
