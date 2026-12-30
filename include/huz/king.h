@@ -144,6 +144,7 @@ int king_scsi_read_status(void);
 #define	KING_BG_SUB_SIZE(w, h)	(((w) << 12) | ((h) << 8))	// BG0 の副画面
 
 // KING_KR_CONTROL
+// ラスター割り込みは、KING_KR_IRQ_RASTER を下ろしてから king_read_status を呼ぶと、消える。そのあと、また立てる
 #define	KING_KR_ENABLE		(0x0001)	// <REN>
 #define	KING_KR_IRQ_RASTER	(0x0002)	// <RINT>
 
