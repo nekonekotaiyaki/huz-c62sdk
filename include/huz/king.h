@@ -123,18 +123,44 @@ int king_scsi_read_status(void);
 #define	KING_PAGE_KR	(0x1000)	// <RAP>
 
 // KING_BG_MODE。面ごとの値を KING_BG_PLANE でずらして、足す
-#define	KING_BG_PLANE(plane, mode)	((mode) << ((plane) * 4))
-#define	KING_BG_OFF					(0x0)
-#define	KING_BG_4COLOR				(0x1)
-#define	KING_BG_16COLOR				(0x2)
-#define	KING_BG_256COLOR			(0x3)
-#define	KING_BG_64K					(0x4)						// 64K色。パレットなし
-#define	KING_BG_16M					(0x5)						// 16M色。パレットなし
-#define	KING_BG_USE_BAT				(0x8)						// BAT を使う（足す）
+#define	KING_BG_PLANE(plane, mode)			((mode) << ((plane) * 4))
+#define	KING_BG_OFF							(0x0)
+
+// 内部ドット: 1枚の絵。CG に、点を左上から順に並べる。BAT は使わない
+#define	KING_BG_DOT_4COLOR					(0x1)
+#define	KING_BG_DOT_16COLOR					(0x2)
+#define	KING_BG_DOT_256COLOR				(0x3)
+#define	KING_BG_DOT_64K						(0x4)									// 64K色。パレットなし
+#define	KING_BG_DOT_16M						(0x5)									// 16M色。パレットなし
+
+// 外部ブロック: 8x8 のタイル。BAT に、タイルの番号（KING_BG_TILE）を並べる
+#define	KING_BG_BLOCK_4COLOR				(0x9)
+#define	KING_BG_BLOCK_16COLOR				(0xA)
+#define	KING_BG_BLOCK_256COLOR				(0xB)
+#define	KING_BG_BLOCK_64K					(0xC)
+#define	KING_BG_BLOCK_16M					(0xD)
+
+// 外部ドット: 1点ごとに、BAT に色の番号を並べる。CG は、その色の表
+#define	KING_BG_INDEX_64K					(0xE)
+#define	KING_BG_INDEX_16M					(0xF)
+
+// BAT の値（外部ブロック）。palette は、4色と16色のときだけ使われる
+#define	KING_BG_TILE(palette, tile)			(((palette) << 12) | (tile))
+
+// マイクロプログラム。8ドット（1ブロック）を表示する間に、KRAM から何を読むかの順番
+// 16個で1組。前の8個がバンク0、後ろの8個がバンク1 で、同時に進む。余ったところは、KING_BG_READ_NONE で埋める
+// word は 0 から。1ブロックに要る数は、4色が1、16色が2、256色が4、64K色と16M色が8
+// タイルは、BAT を読んで、2つ以上あとから使える。例（バンク0 の BG0 が 16色のタイル）:
+//   KING_BG_READ_BAT(0), KING_BG_READ_NONE, KING_BG_READ_BLOCK(0, 0), KING_BG_READ_BLOCK(0, 1), KING_BG_READ_NONE, ……
+#define	KING_BG_READ_NONE					(0x100)
+#define	KING_BG_READ_DOT(plane, word)		(((plane) << 6) | (word))				// 内部ドット
+#define	KING_BG_READ_BAT(plane)				(((plane) << 6) | 0x10)					// 外部ブロック、外部ドット
+#define	KING_BG_READ_BLOCK(plane, word)		(((plane) << 6) | 0x08 | (word))		// 外部ブロック、外部ドット
+#define	KING_BG_READ_ROTATE					(0x20)									// 回転面で読むとき、足す（BG0 だけ）
 
 // KING_BG_PRIORITY
-#define	KING_BG_ORDER(plane, order)	((order) << ((plane) * 3))	// 1〜4。0 なら、処理しない
-#define	KING_BG_ROTATE				(0x1000)					// <RSW> BG0 を回転面にする
+#define	KING_BG_ORDER(plane, order)			((order) << ((plane) * 3))				// 1〜4。0 なら、処理しない
+#define	KING_BG_ROTATE						(0x1000)								// <RSW> BG0 を回転面にする
 
 // KING_BG_PROGRAM_CONTROL
 #define	KING_BG_PROGRAM_RUN	(0x0001)	// <MPSW>
