@@ -54,6 +54,9 @@
 #define	CLOUD_SPEED			(3)			// 雲が1ドット動くまでのフレーム数、2の何乗か
 #define	FISH_FLIP			(3)			// 魚が向きを変えるまでのフレーム数、2の何乗か
 
+#define	CATCH_RISE			(2)			// 取った魚が1フレームで上がるドット数
+#define	CATCH_BLINK			(1)			// 取った魚が点滅する間隔、2の何乗か
+
 #define	COLOR_TEXT			(NT_COLOR(250, 8, 8))
 #define	COLOR_SHADOW		(NT_COLOR(20, 9, 8))
 
@@ -434,6 +437,21 @@ void drawCat(int x, int y, int pose, int isLeft)
 void drawFish(int x, int y, int kind, int time)
 {
 	AddSprite(x, y, VRAM_FISH, ((kind == DRAW_FISH_GOLD) ? ART_PALETTE_GOLD : ART_PALETTE_FISH) | (((time >> FISH_FLIP) & 1) ? SPRITE_FLIP_X : 0));
+}
+//--------------------------------------------------------------------------------------------------
+// drawCatch
+// Desc		: 取った魚を描く。点滅しながら上がる
+// Param	: X
+//			: Y
+//			: DRAW_FISH*
+//			: 取ってからのフレーム数
+// Return	: なし
+//--------------------------------------------------------------------------------------------------
+void drawCatch(int x, int y, int kind, int time)
+{
+	if (((time >> CATCH_BLINK) & 1) == 0) {
+		drawFish(x, y - time * CATCH_RISE, kind, 0);
+	}
 }
 //--------------------------------------------------------------------------------------------------
 // drawHeart

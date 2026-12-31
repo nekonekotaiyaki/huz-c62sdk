@@ -19,3 +19,4 @@ build() {
 }
 
 build cat_sup draw_sup.c
+build cat_aurora draw_aurora.c

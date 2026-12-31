@@ -19,6 +19,9 @@
 #define	DRAW_FISH			(0)
 #define	DRAW_FISH_GOLD		(1)
 
+// 取った魚を出しておく長さ（フレーム）
+#define	DRAW_CATCH_FRAMES	(24)
+
 void drawInit(void);
 void drawExit(void);
 
@@ -26,6 +29,9 @@ void drawExit(void);
 void drawCat(int x, int y, int pose, int isLeft);
 void drawFish(int x, int y, int kind, int time);
 void drawHeart(int x, int y);
+
+// 取った魚。time は、取ってからのフレーム数（0〜DRAW_CATCH_FRAMES - 1）
+void drawCatch(int x, int y, int kind, int time);
 
 // 1度書けば、消すまで残るもの。座標は文字の数
 void drawText(int x, int y, const char *text);
