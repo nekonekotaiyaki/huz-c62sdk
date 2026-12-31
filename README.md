@@ -9,6 +9,7 @@ Software Development Kit for Huz on HuC62 chipset Emulation System
 - `src/lib/` ドライバーのライブラリ（`huz.a`）
 - `include/huz/` ライブラリのヘッダー
 - `samples/cat/` 見本のゲーム「猫と魚」
+- `samples/c62/` 3D の見本「C62」
 - `tools/build.sh` SDK を作る
 
 ## 作り方
