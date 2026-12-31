@@ -310,4 +310,45 @@ void aurora_write_texture_unpacked(int bank, int address, const unsigned short *
 #define	AURORA_SOFT_RESET	(0x0001)	// <SRST> 列を空にする。レジスタは変わらない
 #define	AURORA_HARD_RESET	(0x0002)	// <HRST>
 
+// AURORA_H_TIMING、AURORA_V_TIMING の値。表示を始める所と、終わる所
+#define	AURORA_TIMING(start, end)					(((end) << 7) | (start))
+#define	AURORA_H_TIMING_256							AURORA_TIMING(61, 317)										// 256x240 のとき。NT_DOT_5MHZ と使う
+#define	AURORA_V_TIMING_240							AURORA_TIMING(22, 262)
+
+// AURORA_DISPLAY_CONTROL
+#define	AURORA_DISPLAY_OFF							(0x1000)													// <VOD> 何も出さない（透明）
+#define	AURORA_CLEAR_NONE							(0x0000)													// <BCM> 画面を切り替えたあとの、描くほうのバッファの消し方
+#define	AURORA_CLEAR_COLOR							(0x0200)													// <BCM> AURORA_PE_CLEAR_COLOR と AURORA_PE_CLEAR_Z で埋める
+#define	AURORA_CLEAR_TEXTURE						(0x0400)													// <BCM> テクスチャを写す
+#define	AURORA_CLEAR_HIDDEN							(0x0080)													// <HCE> 埋める代わりに、描いていない所を透明とみなす
+#define	AURORA_AUTO_SWAP							(0x0100)													// <ASWP>
+#define	AURORA_SYNC_INTERVAL(count)					(count)														// <FSC> AURORA_IRQ_FRAME_SYNC を、何フレームごとに起こすか
+
+// スプライト。表（SCT）をテクスチャのメモリに packed で置いて、2つのレジスタで動かす。番号の順に描くので、後ろほど手前
+// 3D のコマンドとは別に動く。画面を切り替える前に、AURORA_IRQ_SPRITE_DONE を待つこと
+//   aurora_write_reg(AURORA_SPRITE_ADDRESS, AURORA_SPRITE_TABLE(bank, first, count));
+//   aurora_write_reg(AURORA_SPRITE_CONTROL, AURORA_SPRITE_START(first, count));
+#define	AURORA_SPRITE_TABLE(bank, first, count)		((((count) & 0x700)) | ((bank) << 3) | ((first) >> 8))
+#define	AURORA_SPRITE_START(first, count)			((((first) & 0xFF) << 8) | ((count) & 0xFF))
+
+// 表の1個分は、16ワード
+//   [0] 下の AURORA_SCT_* と、絵のバンク   [1] 下の AURORA_SCT_*（重なりと当たり判定）
+//   [2] X   [3] Y   [4] 表示の大きさ（AURORA_SCT_SIZE）   [5] 絵の左上（AURORA_SCT_POS）   [6] 奥行き
+//   ここから、回転と拡大のとき   [7] 絵の大きさ（AURORA_SCT_SIZE）
+//   [8][9] 表示の左上が、絵のどこか（絵の左上からのドット数）   [10][11] 右へ1ドット進むと、絵の上を進む量（256 で1ドット）
+#define	AURORA_SCT_WORDS							(16)
+#define	AURORA_SCT_OFF								(0x0000)													// <Fnc.lvl 0> 描かない
+#define	AURORA_SCT_NORMAL							(0x2000)													// <Fnc.lvl 1> そのまま描く
+#define	AURORA_SCT_NORMAL_Z							(0x4000)													// <Fnc.lvl 2> 奥行きを使う
+#define	AURORA_SCT_SCAN								(0x6000)													// <Fnc.lvl 3> 回転と拡大
+#define	AURORA_SCT_TABLE							(0x8000)													// <Fnc.lvl 4> 1行ごとに変形
+#define	AURORA_SCT_FLIP_X							(0x0100)													// [0]
+#define	AURORA_SCT_FLIP_Y							(0x0200)													// [0]
+#define	AURORA_SCT_COLLISION						(0x8000)													// [1] <CDen> 当たり判定をする
+#define	AURORA_SCT_INVISIBLE						(0x4000)													// [1] <PDD> 色は描かない
+#define	AURORA_SCT_Z_COMPARE						(0x2000)													// [1] <Zcmp>
+#define	AURORA_SCT_Z_WRITE							(0x1000)													// [1] <ZWen>
+#define	AURORA_SCT_SIZE(w, h)						((((h) - 1) << 8) | ((w) - 1))
+#define	AURORA_SCT_POS(x, y)						(((y) << 8) | (x))
+
 #endif	// __HUZ_AURORA_H__

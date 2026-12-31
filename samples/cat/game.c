@@ -38,13 +38,18 @@
 #define	CATCH_TOP			(-4)
 #define	CATCH_BOTTOM		(20)
 
+// 魚の状態
+#define	FISH_NONE			(0)
+#define	FISH_FALL			(1)			// 落ちている
+#define	FISH_CATCH			(2)			// 取った。しばらく見せて、消える
+
 typedef struct _FISH {
-	int	isUsed;
+	int	state;			// FISH_*
 	int	kind;			// DRAW_FISH*
 	int	x;
 	int	y;				// 小数点の下 8 ビット
 	int	speed;
-	int	time;			// 出てからのフレーム数
+	int	time;			// この状態になってからのフレーム数
 } FISH;
 
 static FISH sFish[FISH_MAX];
@@ -127,7 +132,7 @@ static void StartGame(void)
 	int i;
 
 	for (i = 0; i < FISH_MAX; i++) {
-		sFish[i].isUsed = 0;
+		sFish[i].state = FISH_NONE;
 	}
 	sCatX = (DRAW_W - ART_CAT_SIZE) / 2;
 	sCatLeft = 0;
@@ -190,8 +195,8 @@ static void AddFish(void)
 	}
 	for (i = 0; i < FISH_MAX; i++) {
 		fish = &sFish[i];
-		if (!fish->isUsed) {
-			fish->isUsed = 1;
+		if (fish->state == FISH_NONE) {
+			fish->state = FISH_FALL;
 			fish->kind = (Random(FISH_GOLD_RATE) == 0) ? DRAW_FISH_GOLD : DRAW_FISH;
 			fish->x = Random(DRAW_W - ART_ITEM_SIZE);
 			fish->y = FIX(-ART_ITEM_SIZE);
@@ -226,16 +231,23 @@ static void UpdateFish(void)
 
 	for (i = 0; i < FISH_MAX; i++) {
 		fish = &sFish[i];
-		if (!fish->isUsed) {
+		if (fish->state == FISH_NONE) {
+			continue;
+		}
+		fish->time++;
+		if (fish->state == FISH_CATCH) {
+			if (fish->time >= DRAW_CATCH_FRAMES) {
+				fish->state = FISH_NONE;
+			}
 			continue;
 		}
 		fish->y += fish->speed;
-		fish->time++;
 
 		x = fish->x + ART_ITEM_SIZE / 2 - sCatX;
 		y = INT(fish->y) + ART_ITEM_SIZE / 2 - CAT_Y;
 		if ((x >= CATCH_LEFT) && (x < CATCH_RIGHT) && (y >= CATCH_TOP) && (y < CATCH_BOTTOM)) {
-			fish->isUsed = 0;
+			fish->state = FISH_CATCH;
+			fish->time = 0;
 			sCatHappy = CAT_HAPPY_FRAMES;
 			sScore += (fish->kind == DRAW_FISH_GOLD) ? SCORE_GOLD : SCORE_FISH;
 			if (sScore > sHigh) {
@@ -244,7 +256,7 @@ static void UpdateFish(void)
 			soundPlay((fish->kind == DRAW_FISH_GOLD) ? SOUND_GOLD : SOUND_CATCH);
 		}
 		else if (INT(fish->y) >= FISH_FLOOR) {
-			fish->isUsed = 0;
+			fish->state = FISH_NONE;
 			sLife--;
 			soundPlay(SOUND_MISS);
 		}
@@ -269,8 +281,11 @@ static void DrawAll(void)
 		pose = ART_CAT_HAPPY;
 	}
 	for (i = 0; i < FISH_MAX; i++) {
-		if (sFish[i].isUsed) {
+		if (sFish[i].state == FISH_FALL) {
 			drawFish(sFish[i].x, INT(sFish[i].y), sFish[i].kind, sFish[i].time);
+		}
+		if (sFish[i].state == FISH_CATCH) {
+			drawCatch(sFish[i].x, INT(sFish[i].y), sFish[i].kind, sFish[i].time);
 		}
 	}
 	drawCat(sCatX, CAT_Y, pose, sCatLeft);
@@ -282,7 +297,7 @@ static void DrawAll(void)
 }
 //--------------------------------------------------------------------------------------------------
 // Title
-// Desc		: 題名の画面。RUN で始める。SELECT でやめる
+// Desc		: タイトルの画面。RUN で始める。SELECT でやめる
 // Param	: なし
 // Return	: 0=やめる、1=始める
 //--------------------------------------------------------------------------------------------------
@@ -327,7 +342,7 @@ static void Play(void)
 }
 //--------------------------------------------------------------------------------------------------
 // GameOver
-// Desc		: 終わりの画面。RUN で、題名に戻る
+// Desc		: 終わりの画面。RUN で、タイトルに戻る
 // Param	: なし
 // Return	: なし
 //--------------------------------------------------------------------------------------------------

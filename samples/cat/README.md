@@ -12,8 +12,9 @@
 ## 作り方
 配る形の `huz/bin` に PATH を通してから、次のようにします。
 ```
-bash samples/cat/build.sh        # build/samples/cat_sup.ex ができる
+bash samples/cat/build.sh        # build/samples/ に、cat_sup.ex と cat_aurora.ex ができる
 ```
+`cat_sup.ex` が HuC6270 版、`cat_aurora.ex` が HuC6273 のスプライト版です。違うのは、描くところ（`draw_*.c`）だけです。
 
 ## ソース
 | ファイル | 中身 |
@@ -21,14 +22,15 @@ bash samples/cat/build.sh        # build/samples/cat_sup.ex ができる
 | `game.c` | ゲームの中身。チップを知らない |
 | `draw.h` | 描くためのラッパー。`game.c` は、これだけを使う |
 | `draw_sup.c` | HuC6270 で描く |
+| `draw_aurora.c` | HuC6273 のスプライトで描く |
 | `pad.c` | パッドのラッパー。押した瞬間を調べる |
 | `sound.c` | 効果音のラッパー。PSG を使う |
 | `art.c` | 絵。文字で書いてあるので、エディタで直せる |
 
 ライブラリは、チップの手順だけを受け持ちます。使いやすくするラッパーは、ゲームの側で、ゲームに要る分だけ作ります。
-`draw_sup.c`、`pad.c`、`sound.c` が、その例です。
+`draw_sup.c`、`draw_aurora.c`、`pad.c`、`sound.c` が、その例です。
 
-## 画面の作り（`draw_sup.c`）
+## 画面の作り: HuC6270 版（`draw_sup.c`）
 手前から、次の順に重なっています。
 
 | 面 | 使うもの | 中身 |
@@ -41,6 +43,19 @@ bash samples/cat/build.sh        # build/samples/cat_sup.ex ができる
 - 垂直帰線期間は、割り込みで数えています。`drawUpdate` は、次の1回が来るまで待ちます。
 - スプライトの表は、メモリで作っておいて、帰線期間に入ってから VRAM に送ります。
 - KING の BG が KRAM を読む順番（マイクロプログラム）は、`sMicro` にあります。
+
+## 画面の作り: HuC6273 版（`draw_aurora.c`）
+| 面 | 使うもの | 中身 |
+|---|---|---|
+| スプライト | HuC6273 | 猫、魚、ハート、字 |
+| BG1 | KING の内部ドット、256色 | 雲 |
+| BG0 | KING の内部ドット、256色 | 景色 |
+
+- HuC6273 は、2枚のバッファの片方に描いて、描き終わったら切り替えます。切り替えたあと、もう1枚は自動で消えます。
+- 毎フレーム、スプライトの表（SCT）を作り直して、テクスチャのメモリに置いて動かします。後ろほど手前になります。
+- 色は、テクセルの値が、そのままパレットの番号（512色）になる使い方です。色違いの金の魚は、別の絵として置いています。
+- 割り込みは使わず、HuC6273 の印（`AURORA_IRQ_STATUS`）を見て待ちます。
+- 魚は回りながら落ちて、取ると大きくなって跳ね上がります。HuC6270 版では、左右の向きと点滅で代えています。
 
 ## License
 zlib License（SDK と同じ）。絵も音も含みます。
