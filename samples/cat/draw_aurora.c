@@ -87,9 +87,13 @@ static const unsigned short sSetup[] = {
 };
 
 // 画面を切り替えて、消し終わったら知らせる（AURORA_IRQ_PE_SYNC）
+// 切り替えと消去が終わるまで待たされるのは、次に FRAME_CONTROL を書くとき。だから、何もしない FRAME_CONTROL を
+// 1つ挟んでから、知らせを頼む。挟まないと、切り替わる前のバッファに、次の絵を描いてしまう<Appendix A>
 static const unsigned short sSwap[] = {
 	AURORA_COMMAND(AURORA_CMD_WRITE_PE | AURORA_PE_FRAME_CONTROL, 1),
 		AURORA_PE_SWAP | AURORA_PE_SHOW_OTHER | AURORA_PE_SWAP_VBLANK,
+	AURORA_COMMAND(AURORA_CMD_WRITE_PE | AURORA_PE_FRAME_CONTROL, 1),
+		0,				// 何もしない切り替え
 	AURORA_COMMAND(AURORA_CMD_WRITE_PE | AURORA_PE_CONTROL, 1),
 		PE_CONTROL | AURORA_PE_SYNC,
 };

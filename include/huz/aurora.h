@@ -252,6 +252,8 @@ void aurora_write_texture_unpacked(int bank, int address, const unsigned short *
 #define	AURORA_PE_SHADOW_SHIFT			(0x8000)	// <SSFT>
 
 // AURORA_PE_FRAME_CONTROL のビット
+// 切り替えと消去が終わるまで、次に AURORA_PE_FRAME_CONTROL を書くコマンドは待たされる。終わったことを知るには、
+// 0（何もしない切り替え）を書いてから、AURORA_PE_SYNC を頼む <Appendix A>
 #define	AURORA_PE_SWAP			(0x0001)	// <SWP> 切り替える
 #define	AURORA_PE_SHOW_0		(0x0000)	// <BSL> バッファ0 を見せる
 #define	AURORA_PE_SHOW_1		(0x0002)	// <BSL>
