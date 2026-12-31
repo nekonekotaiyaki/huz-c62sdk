@@ -1,89 +1,107 @@
 # huz-c62sdk
 
+[日本語](./README_jp.md)
+
 Software Development Kit for Huz on HuC62 chipset Emulation System
 
-ゲームに入るもの（リンクするもの、ヘッダー、見本のゲーム）を置くリポジトリです。
+This repository holds what goes into your game: the parts you link, the headers, and sample games.
 
-## 内容
-- `src/startup/` 起動コード（`startup.s`）とスタック（`stack.s`）
-- `src/lib/` ドライバーのライブラリ（`huz.a`）
-- `src/pio/`、`src/fsys/` ROM の BIOS を呼ぶライブラリ（`pio.a`、`fsys.a`）
-- `include/huz/` ライブラリのヘッダー
-- `samples/cat/` 見本のゲーム「猫と魚」
-- `samples/c62/` 3D の見本のゲーム「C62」
-- `tools/build.sh` SDK を作る
+This is an unofficial project made by fans. It is not affiliated with, endorsed by, or supported by the rights holders of the original hardware and software. Company and product names belong to their respective owners. No original ROM, SDK binary or manual is included.
 
-## 作り方
+## Repositories
+| Repository | Contents | License |
+|---|---|---|
+| [huz-c62emu](https://github.com/nekonekotaiyaki/huz-c62emu) | The emulator, `huz` | GPLv3 or later |
+| [huz-c62manip](https://github.com/nekonekotaiyaki/huz-c62manip) | GUI application for settings and launching | GPLv3 or later |
+| [huz-c62env](https://github.com/nekonekotaiyaki/huz-c62env) | ROMs, configuration templates, and `make_huz.sh`, which collects everything | GPLv3 or later |
+| [huz-c62dev](https://github.com/nekonekotaiyaki/huz-c62dev) | Development tools (compiler, assembler, linker, debugger) | GPLv3 or later |
+| **huz-c62sdk** | Libraries, headers and sample games that go into your game | zlib |
+| [huz-c62tool](https://github.com/nekonekotaiyaki/huz-c62tool) | Image, audio and movie converters, and the CD image builder | GPLv3 or later |
+
+To play or to write a game, start from [huz-c62env](https://github.com/nekonekotaiyaki/huz-c62env): its `make_huz.sh` collects the output of every repository into one `huz/` folder that is ready to use.
+
+## Contents
+- `src/startup/` Startup code (`startup.s`) and the stack (`stack.s`)
+- `src/lib/` Driver library (`huz.a`)
+- `src/pio/`, `src/fsys/` Libraries that call the BIOS in the ROM (`pio.a`, `fsys.a`)
+- `include/huz/` Headers of the libraries
+- `samples/cat/` Sample game "The Cat and the Fish" (猫と魚)
+- `samples/c62/` 3D sample game "C62"
+- `tools/build.sh` Builds the SDK
+
+Comments in the source and the headers are in Japanese.
+
+## Building
 ```
-bash tools/build.sh                   # build/lib/ に、_startup.o、_stack.o、huz.a、pio.a、fsys.a ができる
+bash tools/build.sh                   # makes _startup.o, _stack.o, huz.a, pio.a and fsys.a in build/lib/
 ```
-`huzas`、`huzcc`、`huzlib`（huz-c62dev）が PATH に要ります。ほかの場所なら、環境変数 `HUZAS`、`HUZCC`、`HUZLIB` で指定します。
+`huzas`, `huzcc` and `huzlib` (huz-c62dev) must be on your PATH, or set the environment variables `HUZAS`, `HUZCC`, `HUZLIB`.
 
-## 起動コード
-リンクするとき、`_startup.o` を入力の先頭に置きます（プログラムは、0x8000 から実行されるため）。
+## Startup code
+When linking, put `_startup.o` first, because a program runs from 0x8000.
 
-本家の SDK の `_startup.o`、`_stack.o` と同じ名前なので、`LINKFILE` のフォルダーを変えるだけで使えます。警告文と10秒の待ちがなく、
-命令キャッシュを有効にしてから `main` を呼びます。違いの一覧は、`src/startup/startup.s` の冒頭にあります。
+The names are the same as `_startup.o` and `_stack.o` of the original SDK, so you only have to change the folder in your `LINKFILE`. There is no warning text and no ten second wait, and the instruction cache is enabled before `main` is called. The differences are listed at the top of `src/startup/startup.s`.
 
-## ライブラリ
+## Libraries
 ```
 #include <huz/king.h>
 
 huzcc game.c -lhuz
 ```
 
-| ヘッダー | チップ | 名前の始まり |
+| Header | Chip | Prefix |
 |---|---|---|
-| `huz/nt.h` | HuC6261（画面の合成とパレット） | `nt_` |
-| `huz/sup.h` | HuC6270（スプライトとタイル） | `sup_` |
-| `huz/king.h` | HuC6272（KRAM、BG、CD-ROM、データの転送） | `king_` |
-| `huz/rainbow.h` | HuC6271（動画と自然画） | `rainbow_` |
-| `huz/soundbox.h` | HuC6230（PSG、ADPCM） | `soundbox_` |
-| `huz/aurora.h` | HuC6273（3D とスプライト） | `aurora_` |
-| `huz/kport.h` | K-PORT（パッド、マウス、マルチタップ） | `kport_` |
-| `huz/timer.h` | タイマー | `timer_` |
-| `huz/irq.h` | 割り込み（CPU と、割り込みコントローラ） | `irq_` |
-| `huz/cache.h` | CPU の命令キャッシュ | `cache_` |
+| `huz/nt.h` | HuC6261 (screen composition and palette) | `nt_` |
+| `huz/sup.h` | HuC6270 (sprites and tiles) | `sup_` |
+| `huz/king.h` | HuC6272 (KRAM, backgrounds, CD-ROM, data transfer) | `king_` |
+| `huz/rainbow.h` | HuC6271 (movies and still pictures) | `rainbow_` |
+| `huz/soundbox.h` | HuC6230 (PSG, ADPCM) | `soundbox_` |
+| `huz/aurora.h` | HuC6273 (3D and sprites) | `aurora_` |
+| `huz/kport.h` | K-PORT (pad, mouse, multitap) | `kport_` |
+| `huz/timer.h` | Timer | `timer_` |
+| `huz/irq.h` | Interrupts (the CPU and the interrupt controller) | `irq_` |
+| `huz/cache.h` | Instruction cache of the CPU | `cache_` |
 
-`huz.a` に全部入っています。使ったものだけがリンクされるので、使わないものでゲームが大きくなることはありません。
+They are all in `huz.a`. Only what you use is linked, so the rest never makes your game bigger.
 
-### 考え方
-最下層の、ドライバーに近いライブラリです。**チップが求める手順はライブラリが行い、意味を決めることはアプリが行います。**
-- 手順: 番号を書いてから値を書く、空きを待つ、長さを入れる、など
-- 意味: どの値を、どの並びで、いつ書くか
+### Philosophy
+This is the lowest layer, close to a driver. **The library carries out the procedures that the chips require; the application decides what things mean.**
+- Procedure: write the register number and then the value, wait until there is room, fill in the length, and so on
+- Meaning: which values to write, in what order, and when
 
-そのため、次のものはありません。使いやすくするラッパーは、アプリの仕事です。
-- 初期化の関数。レジスタは、アプリが決める
-- 書いた値の控えなど、中で持つ変数
-- 値の範囲の検査
+So the library has none of the following. Wrappers that make things easier are the application's job.
+- Initialization functions. The application decides the registers
+- Internal variables, such as copies of written values
+- Range checks
 
-レジスタとビットの名前は、読んで分かる言葉にしました。マニュアルでの呼び名は、ヘッダーのコメントの `< >` にあります。
+Registers and bits have names that make sense when read. The names used in the manuals are in `< >` in the comments of the headers.
 
-割り込みの中と外で同じチップを使うときは、間に入られないように、アプリで守ってください（番号と値の、2回に分けて書くため）。
-外側を `irq_disable` と `irq_restore` で囲むのが、簡単です。
+If you use the same chip inside and outside an interrupt handler, the application must keep the handler from cutting in, because the number and the value are written separately.
+The easy way is to wrap the outside part in `irq_disable` and `irq_restore`.
 
-### ROM の BIOS を呼ぶライブラリ
+### Libraries that call the BIOS in the ROM
 ```
 huzcc game.c -lhuz -lpio -lfsys
 ```
 
-| ヘッダー | ライブラリ | 中身 |
+| Header | Library | Contents |
 |---|---|---|
-| `huz/pio.h` | `-lpio` | PIO。ホストの画面への文字の表示と、ホストのファイル |
-| `huz/fsys.h` | `-lfsys` | バックアップメモリのファイル。使い方は、ヘッダーの冒頭にある |
+| `huz/pio.h` | `-lpio` | PIO: text output on the host's screen, and files on the host |
+| `huz/fsys.h` | `-lfsys` | Files in the backup memory. How to use it is at the top of the header |
 
-関数の名前、引数の順、定数、構造体の並びは、本家のライブラリと同じです。どちらも、番号を入れて ROM を呼ぶだけです。
+Function names, argument order, constants and structure layouts match the original libraries. Both just set a number and call the ROM.
 
-`fsys_*` のパスは `unsigned char *` です。文字列をそのまま渡すと、`huzcc` の警告を多くしたとき（`-W3`）に、型の警告が出ます。
+Paths of `fsys_*` are `unsigned char *`. Passing a string literal directly gives a type warning when you raise the warning level of `huzcc` (`-W3`).
 
 ## License
 
-zlib License。全文は [`LICENSE`](./LICENSE) を参照してください。
+zlib License. See [`LICENSE`](./LICENSE) for the full text.
 
-SDL2 と同じライセンスです。作ったゲームは、有料でも無料でも、どんなライセンスでも配れます。ソースの公開も、ゲームへの表記も
-要りません（書いてもらえると、うれしいです）。SDK のソースを配るときだけ、`LICENSE` を残し、直したところがあれば、直したと
-分かるようにしてください。
+This is the same license as SDL2. You can distribute your games, paid or free, under any license. You need not publish their source or give credit in them (though credit makes us happy). Only when you distribute the source of the SDK, keep `LICENSE` and mark what you changed as changed.
 
-エミュレータ、ROM、開発ツールは、別のリポジトリにあって、そちらは GPLv3 です。
+The emulator, the ROMs and the development tools are in other repositories, under GPLv3 or later.
 
 (C)2026 Huz Project
+
+---
+*This document is an English translation of [README_jp.md](./README_jp.md). In case of any discrepancy, the Japanese version takes precedence.*
