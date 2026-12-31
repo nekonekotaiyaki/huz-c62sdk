@@ -14,8 +14,8 @@
 // CPU の割り込み。許可する、禁止する、禁止する前に戻す
 // 短い間だけ禁止するとき: psw = irq_disable(); …… irq_restore(psw);
 void irq_enable(void);
-unsigned long irq_disable(void);
-void irq_restore(unsigned long psw);
+unsigned int irq_disable(void);
+void irq_restore(unsigned int psw);
 
 // CPU が受け付ける、一番低いレベル（IRQ_LEVEL_*）。これより低い割り込みは待たされる
 void irq_set_level(int level);

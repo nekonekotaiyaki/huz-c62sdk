@@ -17,18 +17,18 @@
 
 // 書く。32ビットのレジスタには、[32] と書いてある
 void king_write_reg(int reg, unsigned short data);
-void king_write_reg32(int reg, unsigned long data);
+void king_write_reg32(int reg, unsigned int data);
 void king_select_reg(int reg);
 
 // 読む。割り込みの印が消えるので、読むのは1か所だけにするとよい
 unsigned short king_read_reg(int reg);
-unsigned long king_read_reg32(int reg);
-unsigned long king_read_status(void);
+unsigned int king_read_reg32(int reg);
+unsigned int king_read_status(void);
 
 // KRAM。address は、KING_KRAM_ADDRESS で作る
-void king_write_kram(unsigned long address, const unsigned short *data, int words);
-void king_read_kram(unsigned long address, unsigned short *data, int words);
-void king_fill_kram(unsigned long address, unsigned short data, int words);
+void king_write_kram(unsigned int address, const unsigned short *data, int words);
+void king_read_kram(unsigned int address, unsigned short *data, int words);
+void king_fill_kram(unsigned int address, unsigned short data, int words);
 
 // SCSI。相手を選ぶことと、1バイトずつの受け渡しだけをする。命令の意味は見ない。終わるまで戻らない
 // 順番は、命令を送る → データを読む（あれば）→ 状態を読む。返事がないときは、バスをリセットして、KING_SCSI_ERROR
@@ -114,7 +114,7 @@ int king_scsi_read_status(void);
 
 // KRAM のアドレス（0〜0x3FFFF ワード）。step は、1ワードごとに進む数（ふつうは 1。負の数もよい）
 // 1ページは、0x20000 ワードのバンク2つ。続けて読み書きしても、バンクはまたがずに、同じバンクの先頭に戻る
-#define	KING_KRAM_ADDRESS(page, address, step)	(((unsigned long)(page) << 31) | (((unsigned long)(step) & 0x3FF) << 18) | (address))
+#define	KING_KRAM_ADDRESS(page, address, step)	(((unsigned int)(page) << 31) | (((unsigned int)(step) & 0x3FF) << 18) | (address))
 
 // KING_KRAM_PAGE。書かなかった部品は、ページ0 になる
 #define	KING_PAGE_SCSI	(0x0001)	// <SCP>

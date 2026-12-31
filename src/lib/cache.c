@@ -36,7 +36,7 @@ void cache_disable(void)
 //--------------------------------------------------------------------------------------------------
 void cache_clear(void)
 {
-	unsigned long chcw;
+	unsigned int chcw;
 
 	chcw = _CHCW;
 	_CHCW = CHCW_CLEAR_ALL;

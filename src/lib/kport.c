@@ -51,9 +51,9 @@ int kport_is_done(int port)
 // Param	: 0 か 1
 // Return	: 32ビットのデータ
 //--------------------------------------------------------------------------------------------------
-unsigned long kport_read(int port)
+unsigned int kport_read(int port)
 {
-	unsigned long high;
+	unsigned int high;
 
 	high = IN16(KPORT_DATA_H(port));
 	return ((high << 16) | IN16(KPORT_DATA_L(port)));

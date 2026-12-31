@@ -41,7 +41,7 @@
 #define	WAIT_FREE			(200000)
 #define	WAIT_RESET			(1000)
 
-static int WaitBus(int mask, int value, long count);
+static int WaitBus(int mask, int value, int count);
 static int WaitPhase(void);
 static int Transfer(int phase, int data);
 static int Abort(void);
@@ -54,7 +54,7 @@ static int Abort(void);
 //			: 待つ回数の上限
 // Return	: 0=なった、KING_SCSI_ERROR=ならなかった
 //--------------------------------------------------------------------------------------------------
-static int WaitBus(int mask, int value, long count)
+static int WaitBus(int mask, int value, int count)
 {
 	OUT16(KING_AR, KING_SCSI_BUS);
 	while (count > 0) {
@@ -73,7 +73,7 @@ static int WaitBus(int mask, int value, long count)
 //--------------------------------------------------------------------------------------------------
 static int WaitPhase(void)
 {
-	long count;
+	int count;
 	int value;
 
 	OUT16(KING_AR, KING_SCSI_BUS);
@@ -187,8 +187,8 @@ int king_scsi_send_command(int id, const unsigned char *cdb, int size)
 int king_scsi_read_data(unsigned char *data, int size)
 {
 	unsigned char *p;
-	unsigned long value;
-	long wait;
+	unsigned int value;
+	int wait;
 	int phase;
 
 	p = data;
