@@ -7,6 +7,7 @@ Software Development Kit for Huz on HuC62 chipset Emulation System
 ## 内容
 - `src/startup/` 起動コード（`startup.s`）とスタック（`stack.s`）
 - `src/lib/` ドライバーのライブラリ（`huz.a`）
+- `src/pio/`、`src/fsys/` ROM の BIOS を呼ぶライブラリ（`pio.a`、`fsys.a`）
 - `include/huz/` ライブラリのヘッダー
 - `samples/cat/` 見本のゲーム「猫と魚」
 - `samples/c62/` 3D の見本のゲーム「C62」
@@ -14,7 +15,7 @@ Software Development Kit for Huz on HuC62 chipset Emulation System
 
 ## 作り方
 ```
-bash tools/build.sh                   # build/lib/ に、_startup.o、_stack.o、huz.a ができる
+bash tools/build.sh                   # build/lib/ に、_startup.o、_stack.o、huz.a、pio.a、fsys.a ができる
 ```
 `huzas`、`huzcc`、`huzlib`（huz-c62dev）が PATH に要ります。ほかの場所なら、環境変数 `HUZAS`、`HUZCC`、`HUZLIB` で指定します。
 
@@ -61,9 +62,19 @@ huzcc game.c -lhuz
 割り込みの中と外で同じチップを使うときは、間に入られないように、アプリで守ってください（番号と値の、2回に分けて書くため）。
 外側を `irq_disable` と `irq_restore` で囲むのが、簡単です。
 
-## 予定
-1. 見本のゲームの続き（HuC6273 の 3D）
-2. PIO（ホストとの通信）と、バックアップメモリのファイル。`huz.a` とは別のライブラリにする
+### ROM の BIOS を呼ぶライブラリ
+```
+huzcc game.c -lhuz -lpio -lfsys
+```
+
+| ヘッダー | ライブラリ | 中身 |
+|---|---|---|
+| `huz/pio.h` | `-lpio` | PIO。ホストの画面への文字の表示と、ホストのファイル |
+| `huz/fsys.h` | `-lfsys` | バックアップメモリのファイル。使い方は、ヘッダーの冒頭にある |
+
+関数の名前、引数の順、定数、構造体の並びは、本家のライブラリと同じです。どちらも、番号を入れて ROM を呼ぶだけです。
+
+`fsys_*` のパスは `unsigned char *` です。文字列をそのまま渡すと、`huzcc` の警告を多くしたとき（`-W3`）に、型の警告が出ます。
 
 ## License
 
