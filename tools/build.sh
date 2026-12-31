@@ -30,3 +30,11 @@ for f in src/lib/*.c; do
 	"$HUZLIB" "$OUT/huz.a" "$o"
 done
 echo "$OUT/huz.a"
+
+# ROM の BIOS を呼ぶライブラリ。使うゲームだけがリンクする
+for n in pio fsys; do
+	rm -f "$OUT/$n.a"
+	"$HUZAS" -o "$OBJ/$n.o" src/$n/$n.s
+	"$HUZLIB" "$OUT/$n.a" "$OBJ/$n.o"
+	echo "$OUT/$n.a"
+done
