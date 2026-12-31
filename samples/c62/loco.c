@@ -23,7 +23,6 @@
 #define	SMALL_SIDES			(8)
 
 // 車輪の、左右の位置
-#define	WHEEL_IN			(CM(62))
 #define	WHEEL_OUT			(CM(76))
 #define	SIDE_ROD_Z			(CM(92))
 #define	MAIN_ROD_Z			(CM(106))
@@ -35,13 +34,16 @@
 #define	SIDE_LEFT			(1)
 #define	SIDE_COUNT			(2)
 #define	SIDE_HIDE			(CM(600))	// 視点がこれより横にあるときは、向こう側の車輪を描かない（ほとんど隠れている）
-#define	BOILER_SIDES		(16)
+#define	BOILER_SIDES		(12)
 #define	BOILER_ANGLE		(96)		// 帯は、上から左右にここまで。下は、ほかの物に隠れて見えない
 
 static const int sDriveX[DRIVE_COUNT] = { CM(470), CM(285), CM(100) };
 static const int sSmallX[SMALL_COUNT] = { CM(885), CM(665), CM(-125), CM(-290), CM(-575), CM(-720), CM(-865), CM(-1010) };
 
 static MODEL sBody;
+static MODEL sFront;
+static MODEL sBack;
+static MODEL sSide[SIDE_COUNT];
 static MODEL sDrive[SIDE_COUNT];
 static MODEL sSmall[SIDE_COUNT];
 static MODEL sSideRod;
@@ -49,7 +51,10 @@ static MODEL sMainRod;
 static MODEL sPiston;
 
 static void MakeBody(void);
-static void MakeTender(void);
+static void MakeFront(void);
+static void MakeBack(void);
+static void SideBox(int side, int x0, int x1, int y0, int y1, int z);
+static void MakeSide(int side);
 static void MakeDrive(int side);
 static void MakeSmall(int side);
 static void MakeRods(void);
@@ -57,112 +62,158 @@ static void DrawSide(int x, int wheel, int side);
 
 //--------------------------------------------------------------------------------------------------
 // MakeBody
-// Desc		: 車体。ボイラー、煙突、運転室、シリンダーなど
+// Desc		: 車体の、どこからでも見えるところ。ボイラー、煙突、運転室など
 // Param	: なし
 // Return	: なし
 //--------------------------------------------------------------------------------------------------
 static void MakeBody(void)
 {
 	int i;
-	int z;
 
 	// ボイラーと煙室。軸の高さは 2.55m
 	modelColor(COLOR_BLACK);
-	modelTube(AXIS_X, CM(730), CM(955), CM(255), 0, CM(99), CM(99), 0, ANGLE_ONE, BOILER_SIDES);
+	modelTube(AXIS_X, CM(730), CM(955), CM(255), 0, CM(99), CM(99), -BOILER_ANGLE, BOILER_ANGLE, BOILER_SIDES * 3 / 4);
 	modelTube(AXIS_X, CM(-190), CM(730), CM(255), 0, CM(98), CM(92), -BOILER_ANGLE, BOILER_ANGLE, BOILER_SIDES * 3 / 4);
+	// 煙突と、ボイラーの上のこぶ（蒸気だめと砂箱）
+	modelTube(AXIS_Y, CM(340), CM(398), 0, CM(835), CM(36), CM(31), 0, ANGLE_ONE, 6);
+	modelTube(AXIS_X, CM(400), CM(640), CM(335), 0, CM(56), CM(56), -RIGHT_ANGLE, RIGHT_ANGLE, 6);
+	// 火室、前の台
+	modelBox(CM(-200), CM(80), CM(110), CM(230), CM(-85), CM(85), FACE_Z0 | FACE_Z1);
+	modelBox(CM(880), CM(1035), CM(85), CM(122), CM(-125), CM(125), FACE_Y1 | FACE_Z0 | FACE_Z1);
+	// 運転室。屋根はかまぼこ形
+	modelBox(CM(-415), CM(-190), CM(150), CM(345), CM(-140), CM(140), FACE_Z0 | FACE_Z1);
+	modelTube(AXIS_X, CM(-450), CM(-180), CM(215), 0, CM(192), CM(192), -34, 34, 6);
+	// 除煙板。1ドットより細い面は、とぎれて点々に見えるので、厚みの面は作らない
+	for (i = -1; i <= 1; i += 2) {
+		modelBox(CM(710), CM(955), CM(180), CM(345), CM(137) * i - CM(3), CM(137) * i + CM(3), FACE_Z0 | FACE_Z1);
+	}
+	modelBox(CM(925), CM(945), CM(340), CM(356), CM(-8), CM(8), FACE_Z0 | FACE_Z1);
+	modelTube(AXIS_X, CM(915), CM(958), CM(368), 0, CM(17), CM(20), 0, ANGLE_ONE, 6);
+
+	modelColor(COLOR_IRON);
+	modelBox(CM(-430), CM(985), CM(75), CM(112), CM(-48), CM(48), FACE_Z0 | FACE_Z1);
+
+	// ボイラーの帯
+	modelColor(COLOR_BRASS);
+	modelTube(AXIS_X, CM(718), CM(734), CM(255), 0, CM(104), CM(104), -BOILER_ANGLE, BOILER_ANGLE, BOILER_SIDES * 3 / 4);
+	modelTube(AXIS_X, CM(200), CM(216), CM(255), 0, CM(101), CM(101), -BOILER_ANGLE, BOILER_ANGLE, BOILER_SIDES * 3 / 4);
+
+	// 炭水車
+	modelColor(COLOR_BLACK);
+	modelBox(CM(-1065), CM(-470), CM(120), CM(305), CM(-140), CM(140), FACE_Y1 | FACE_Z0 | FACE_Z1);
+	modelBox(CM(-790), CM(-470), CM(305), CM(345), CM(-140), CM(-132), FACE_Z0 | FACE_Z1);
+	modelBox(CM(-790), CM(-470), CM(305), CM(345), CM(132), CM(140), FACE_Z0 | FACE_Z1);
+	modelBox(CM(-798), CM(-790), CM(305), CM(345), CM(-140), CM(140), FACE_X0 | FACE_X1);
+	modelColor(COLOR_COAL);
+	modelTube(AXIS_X, CM(-790), CM(-480), CM(250), 0, CM(145), CM(150), -42, 42, 5);
+}
+//--------------------------------------------------------------------------------------------------
+// MakeFront
+// Desc		: 前を向いた面。前からのときだけ描く
+// Param	: なし
+// Return	: なし
+//--------------------------------------------------------------------------------------------------
+static void MakeFront(void)
+{
+	int i;
+
+	modelColor(COLOR_BLACK);
 	modelDisc(AXIS_X, CM(955), CM(255), 0, CM(99), 0, ANGLE_ONE, BOILER_SIDES, 0);
 	modelTube(AXIS_X, CM(955), CM(972), CM(255), 0, CM(78), CM(62), 0, ANGLE_ONE, 12);
 	modelDisc(AXIS_X, CM(972), CM(255), 0, CM(62), 0, ANGLE_ONE, 12, 0);
-	// 煙突と、ボイラーの上のこぶ（蒸気だめと砂箱）
-	modelTube(AXIS_Y, CM(340), CM(398), 0, CM(835), CM(36), CM(31), 0, ANGLE_ONE, 10);
-	modelTube(AXIS_X, CM(400), CM(640), CM(335), 0, CM(56), CM(56), -RIGHT_ANGLE, RIGHT_ANGLE, 6);
 	modelDisc(AXIS_X, CM(640), CM(335), 0, CM(56), -RIGHT_ANGLE, RIGHT_ANGLE, 6, 0);
-	modelDisc(AXIS_X, CM(400), CM(335), 0, CM(56), -RIGHT_ANGLE, RIGHT_ANGLE, 6, 1);
-	// 火室、台枠、前の台
-	modelBox(CM(-200), CM(80), CM(110), CM(230), CM(-85), CM(85), FACE_X1 | FACE_Z0 | FACE_Z1);
-	modelBox(CM(985), CM(1035), CM(85), CM(122), CM(-125), CM(125), FACE_ALL);
-	modelBox(CM(880), CM(990), CM(112), CM(122), CM(-100), CM(100), FACE_Y1 | FACE_Z0 | FACE_Z1);
-	// 運転室。屋根はかまぼこ形
-	modelBox(CM(-415), CM(-190), CM(150), CM(345), CM(-140), CM(140), FACE_X0 | FACE_X1 | FACE_Z0 | FACE_Z1);
-	modelTube(AXIS_X, CM(-450), CM(-180), CM(215), 0, CM(192), CM(192), -34, 34, 6);
+	modelBox(CM(1000), CM(1035), CM(85), CM(122), CM(-125), CM(125), FACE_X1);
+	modelBox(CM(-415), CM(-190), CM(150), CM(345), CM(-140), CM(140), FACE_X1);
 	modelDisc(AXIS_X, CM(-180), CM(215), 0, CM(192), -34, 34, 6, 0);
-	modelDisc(AXIS_X, CM(-450), CM(215), 0, CM(192), -34, 34, 6, 1);
-
 	modelColor(COLOR_IRON);
-	modelBox(CM(-430), CM(985), CM(75), CM(112), CM(-48), CM(48), FACE_Z0 | FACE_Z1 | FACE_X1);
 	modelTube(AXIS_X, CM(1035), CM(1072), CM(95), 0, CM(14), CM(14), 0, ANGLE_ONE, 6);
 	modelDisc(AXIS_X, CM(1072), CM(95), 0, CM(14), 0, ANGLE_ONE, 6, 0);
-
-	// 左右に同じもの
-	for (i = 0; i < 2; i++) {
-		z = (i == 0) ? CM(1) : CM(-1);
-		// 歩み板
-		modelColor(COLOR_BLACK);
-		modelBox(CM(-190), CM(910), CM(172), CM(180), (i == 0) ? CM(80) : CM(-140), (i == 0) ? CM(140) : CM(-80), FACE_Y0 | FACE_Y1 | FACE_X1);
-		// 除煙板
-		modelBox(CM(710), CM(955), CM(180), CM(345), (i == 0) ? CM(134) : CM(-140), (i == 0) ? CM(140) : CM(-134), FACE_ALL);
-		// シリンダーと、その上の弁
-		modelTube(AXIS_X, CM(710), CM(835), CM(92), z * 116, CM(42), CM(42), 0, ANGLE_ONE, 10);
-		modelTube(AXIS_X, CM(700), CM(845), CM(148), z * 112, CM(24), CM(24), 0, ANGLE_ONE, 8);
-		modelColor(COLOR_IRON);
-		modelDisc(AXIS_X, CM(835), CM(92), z * 116, CM(42), 0, ANGLE_ONE, 10, 0);
-		modelDisc(AXIS_X, CM(710), CM(92), z * 116, CM(42), 0, ANGLE_ONE, 10, 1);
-		modelDisc(AXIS_X, CM(845), CM(148), z * 112, CM(24), 0, ANGLE_ONE, 8, 0);
-		modelDisc(AXIS_X, CM(700), CM(148), z * 112, CM(24), 0, ANGLE_ONE, 8, 1);
-		// 歩み板の白いふち
-		modelColor(COLOR_WHITE);
-		modelBox(CM(-190), CM(910), CM(171), CM(181), (i == 0) ? CM(140) : CM(-145), (i == 0) ? CM(145) : CM(-140), FACE_X1 | ((i == 0) ? FACE_Z1 : FACE_Z0));
-		// 除煙板の銀の帯
-		modelColor(COLOR_SILVER);
-		modelBox(CM(730), CM(935), CM(250), CM(270), (i == 0) ? CM(140) : CM(-145), (i == 0) ? CM(145) : CM(-140), (i == 0) ? FACE_Z1 : FACE_Z0);
-		// 運転室の窓と、番号の板
-		modelColor(COLOR_GLASS);
-		modelBox(CM(-300), CM(-215), CM(245), CM(320), (i == 0) ? CM(140) : CM(-145), (i == 0) ? CM(145) : CM(-140), (i == 0) ? FACE_Z1 : FACE_Z0);
-		modelBox(CM(-395), CM(-315), CM(245), CM(320), (i == 0) ? CM(140) : CM(-145), (i == 0) ? CM(145) : CM(-140), (i == 0) ? FACE_Z1 : FACE_Z0);
-		modelColor(COLOR_BRASS);
-		modelBox(CM(-345), CM(-260), CM(198), CM(222), (i == 0) ? CM(140) : CM(-145), (i == 0) ? CM(145) : CM(-140), (i == 0) ? FACE_Z1 : FACE_Z0);
+	for (i = -1; i <= 1; i += 2) {
+		modelDisc(AXIS_X, CM(835), CM(92), CM(116) * i, CM(42), 0, ANGLE_ONE, 10, 0);
+		modelDisc(AXIS_X, CM(845), CM(148), CM(112) * i, CM(24), 0, ANGLE_ONE, 8, 0);
 	}
-
-	// 前の番号の板、ボイラーの帯、前照灯
+	// 番号の板と、前照灯
 	modelColor(COLOR_BRASS);
 	modelBox(CM(972), CM(975), CM(243), CM(267), CM(-36), CM(36), FACE_X1);
-	modelTube(AXIS_X, CM(718), CM(734), CM(255), 0, CM(104), CM(104), -BOILER_ANGLE, BOILER_ANGLE, BOILER_SIDES * 3 / 4);
-	modelTube(AXIS_X, CM(200), CM(216), CM(255), 0, CM(101), CM(101), -BOILER_ANGLE, BOILER_ANGLE, BOILER_SIDES * 3 / 4);
-	modelColor(COLOR_BLACK);
-	modelTube(AXIS_X, CM(915), CM(958), CM(368), 0, CM(17), CM(20), 0, ANGLE_ONE, 8);
-	modelBox(CM(925), CM(945), CM(340), CM(356), CM(-8), CM(8), FACE_X1 | FACE_Z0 | FACE_Z1);
 	modelColor(COLOR_LAMP);
 	modelDisc(AXIS_X, CM(958), CM(368), 0, CM(20), 0, ANGLE_ONE, 8, 0);
 }
 //--------------------------------------------------------------------------------------------------
-// MakeTender
-// Desc		: 炭水車。車体と同じ形に入れる
+// MakeBack
+// Desc		: 後ろを向いた面。後ろからのときだけ描く
 // Param	: なし
 // Return	: なし
 //--------------------------------------------------------------------------------------------------
-static void MakeTender(void)
+static void MakeBack(void)
 {
 	modelColor(COLOR_BLACK);
-	modelBox(CM(-1065), CM(-470), CM(120), CM(305), CM(-140), CM(140), FACE_ALL);
-	modelBox(CM(-790), CM(-470), CM(305), CM(345), CM(-140), CM(-132), FACE_X0 | FACE_X1 | FACE_Y1 | FACE_Z0 | FACE_Z1);
-	modelBox(CM(-790), CM(-470), CM(305), CM(345), CM(132), CM(140), FACE_X0 | FACE_X1 | FACE_Y1 | FACE_Z0 | FACE_Z1);
-	modelBox(CM(-798), CM(-790), CM(305), CM(345), CM(-140), CM(140), FACE_X0 | FACE_X1 | FACE_Y1);
-	// 石炭
+	modelDisc(AXIS_X, CM(400), CM(335), 0, CM(56), -RIGHT_ANGLE, RIGHT_ANGLE, 6, 1);
+	modelBox(CM(-415), CM(-190), CM(150), CM(345), CM(-140), CM(140), FACE_X0);
+	modelDisc(AXIS_X, CM(-450), CM(215), 0, CM(192), -34, 34, 6, 1);
+	modelBox(CM(-1065), CM(-470), CM(120), CM(305), CM(-140), CM(140), FACE_X0);
 	modelColor(COLOR_COAL);
-	modelTube(AXIS_X, CM(-790), CM(-480), CM(250), 0, CM(145), CM(150), -42, 42, 5);
 	modelDisc(AXIS_X, CM(-790), CM(250), 0, CM(145), -42, 42, 5, 1);
-	modelDisc(AXIS_X, CM(-480), CM(250), 0, CM(150), -42, 42, 5, 0);
-	// 台車
-	modelColor(COLOR_IRON);
-	modelBox(CM(-750), CM(-545), CM(38), CM(62), CM(-92), CM(92), FACE_ALL);
-	modelBox(CM(-1040), CM(-835), CM(38), CM(62), CM(-92), CM(92), FACE_ALL);
-	modelBox(CM(-1050), CM(-430), CM(95), CM(120), CM(-60), CM(60), FACE_Z0 | FACE_Z1);
-	// 後ろの梁と尾灯
-	modelColor(COLOR_WHITE);
-	modelBox(CM(-1067), CM(-470), CM(117), CM(123), CM(-142), CM(142), FACE_Z0 | FACE_Z1);
 	modelColor(COLOR_RED);
-	modelDisc(AXIS_X, CM(-1068), CM(150), CM(-115), CM(12), 0, ANGLE_ONE, 8, 1);
-	modelDisc(AXIS_X, CM(-1068), CM(150), CM(115), CM(12), 0, ANGLE_ONE, 8, 1);
+	modelDisc(AXIS_X, CM(-1068), CM(150), CM(-115), CM(12), 0, ANGLE_ONE, 6, 1);
+	modelDisc(AXIS_X, CM(-1068), CM(150), CM(115), CM(12), 0, ANGLE_ONE, 6, 1);
+}
+//--------------------------------------------------------------------------------------------------
+// SideBox
+// Desc		: 横の面に貼る、薄い板を作る。Z は、右が正、左が負
+// Param	: SIDE_*
+//			: X の範囲（小さいほう）
+//			: （大きいほう）
+//			: Y の範囲
+//			: （大きいほう）
+//			: Z の、中心からの距離
+// Return	: なし
+//--------------------------------------------------------------------------------------------------
+static void SideBox(int side, int x0, int x1, int y0, int y1, int z)
+{
+	if (side == SIDE_RIGHT) {
+		modelBox(x0, x1, y0, y1, z - CM(5), z, FACE_Z1);
+	}
+	else {
+		modelBox(x0, x1, y0, y1, -z, CM(5) - z, FACE_Z0);
+	}
+}
+//--------------------------------------------------------------------------------------------------
+// MakeSide
+// Desc		: 車体の、片側にだけ見えるところ。歩み板、シリンダー、窓、台車など
+// Param	: SIDE_*
+// Return	: なし
+//--------------------------------------------------------------------------------------------------
+static void MakeSide(int side)
+{
+	int sign;
+
+	sign = (side == SIDE_RIGHT) ? 1 : -1;
+	// 歩み板
+	modelColor(COLOR_BLACK);
+	modelBox(CM(-190), CM(910), CM(172), CM(180), (side == SIDE_RIGHT) ? CM(80) : CM(-140), (side == SIDE_RIGHT) ? CM(140) : CM(-80), FACE_Y1);
+	// シリンダーと、その上の弁
+	modelTube(AXIS_X, CM(710), CM(835), CM(92), CM(116) * sign, CM(42), CM(42), 0, ANGLE_ONE, 10);
+	modelTube(AXIS_X, CM(700), CM(845), CM(148), CM(112) * sign, CM(24), CM(24), 0, ANGLE_ONE, 6);
+	modelColor(COLOR_IRON);
+	modelDisc(AXIS_X, CM(710), CM(92), CM(116) * sign, CM(42), 0, ANGLE_ONE, 10, 1);
+	// 白いふち
+	modelColor(COLOR_WHITE);
+	SideBox(side, CM(-190), CM(910), CM(171), CM(181), CM(145));
+	SideBox(side, CM(-1067), CM(-470), CM(115), CM(123), CM(143));
+	// 除煙板の銀の帯
+	modelColor(COLOR_SILVER);
+	SideBox(side, CM(730), CM(935), CM(250), CM(270), CM(145));
+	// 運転室の窓と、番号の板
+	modelColor(COLOR_GLASS);
+	SideBox(side, CM(-300), CM(-215), CM(245), CM(320), CM(145));
+	SideBox(side, CM(-395), CM(-315), CM(245), CM(320), CM(145));
+	modelColor(COLOR_BRASS);
+	SideBox(side, CM(-345), CM(-260), CM(198), CM(222), CM(145));
+	// 炭水車の台車
+	modelColor(COLOR_IRON);
+	SideBox(side, CM(-750), CM(-545), CM(38), CM(62), CM(92));
+	SideBox(side, CM(-1040), CM(-835), CM(38), CM(62), CM(92));
+	SideBox(side, CM(-1050), CM(-430), CM(95), CM(120), CM(60));
 }
 //--------------------------------------------------------------------------------------------------
 // MakeDrive
@@ -174,33 +225,27 @@ static void MakeDrive(int side)
 {
 	int face;
 	int hub;
-	int pinX;
-	int pinY;
 	int crank;
 
 	face = (side == SIDE_RIGHT) ? WHEEL_OUT : -WHEEL_OUT;
 	hub = (side == SIDE_RIGHT) ? CM(3) : -CM(3);
 	crank = side * RIGHT_ANGLE;
-	pinX = (CRANK_RADIUS * mathCos(crank)) >> ROT_BITS;
-	pinY = (CRANK_RADIUS * mathSin(crank)) >> ROT_BITS;
 
-	modelColor(COLOR_IRON);
-	modelTube(AXIS_Z, (side == SIDE_RIGHT) ? WHEEL_IN : -WHEEL_OUT, (side == SIDE_RIGHT) ? WHEEL_OUT : -WHEEL_IN, 0, 0, DRIVE_RADIUS, DRIVE_RADIUS, 0, ANGLE_ONE, DRIVE_SIDES);
-	modelDisc(AXIS_Z, face, 0, 0, CM(80), 0, ANGLE_ONE, DRIVE_SIDES, side);
+	// 銀のふちと、その内側
 	modelColor(COLOR_SILVER);
-	modelRing(AXIS_Z, face, 0, 0, CM(80), DRIVE_RADIUS, DRIVE_SIDES, side);
+	modelDisc(AXIS_Z, face, 0, 0, DRIVE_RADIUS, 0, ANGLE_ONE, DRIVE_SIDES, side);
+	modelColor(COLOR_IRON);
+	modelDisc(AXIS_Z, face + hub, 0, 0, CM(80), 0, ANGLE_ONE, DRIVE_SIDES, side);
 	// 重り。クランクの反対側
 	modelColor(COLOR_BLACK);
-	modelDisc(AXIS_Z, face + hub, 0, 0, CM(76), crank + ANGLE_ONE / 2 - 44, crank + ANGLE_ONE / 2 + 44, 5, side);
-	// 車軸と、クランクのピン
+	modelDisc(AXIS_Z, face + hub * 2, 0, 0, CM(76), crank + ANGLE_ONE / 2 - 44, crank + ANGLE_ONE / 2 + 44, 5, side);
+	// 車軸
 	modelColor(COLOR_SILVER);
-	modelDisc(AXIS_Z, face + hub * 2, 0, 0, CM(15), 0, ANGLE_ONE, 6, side);
-	modelTube(AXIS_Z, (side == SIDE_RIGHT) ? WHEEL_OUT : -CM(112), (side == SIDE_RIGHT) ? CM(112) : -WHEEL_OUT, pinX, pinY, CM(9), CM(9), 0, ANGLE_ONE, 5);
-	modelDisc(AXIS_Z, (side == SIDE_RIGHT) ? CM(112) : -CM(112), pinX, pinY, CM(9), 0, ANGLE_ONE, 5, side);
+	modelDisc(AXIS_Z, face + hub * 3, 0, 0, CM(15), 0, ANGLE_ONE, 6, side);
 }
 //--------------------------------------------------------------------------------------------------
 // MakeSmall
-// Desc		: 小さい車輪
+// Desc		: 小さい車輪。数が多いので、横の面だけにする
 // Param	: SIDE_*
 // Return	: なし
 //--------------------------------------------------------------------------------------------------
@@ -212,7 +257,6 @@ static void MakeSmall(int side)
 	face = (side == SIDE_RIGHT) ? WHEEL_OUT : -WHEEL_OUT;
 	hub = (side == SIDE_RIGHT) ? CM(3) : -CM(3);
 	modelColor(COLOR_IRON);
-	modelTube(AXIS_Z, (side == SIDE_RIGHT) ? WHEEL_IN : -WHEEL_OUT, (side == SIDE_RIGHT) ? WHEEL_OUT : -WHEEL_IN, 0, 0, SMALL_RADIUS, SMALL_RADIUS, 0, ANGLE_ONE, SMALL_SIDES);
 	modelDisc(AXIS_Z, face + hub, 0, 0, CM(36), 0, ANGLE_ONE, SMALL_SIDES, side);
 	modelColor(COLOR_SILVER);
 	modelDisc(AXIS_Z, face, 0, 0, SMALL_RADIUS, 0, ANGLE_ONE, SMALL_SIDES, side);
@@ -238,9 +282,8 @@ static void MakeRods(void)
 	// 裏の面は見えないので、作らない
 	modelBegin();
 	modelColor(COLOR_SILVER);
-	modelBox(CM(-185), CM(185), CM(-7), CM(7), CM(-4), CM(4), FACE_ALL & ~FACE_Z0);
+	modelBox(CM(-185), CM(185), CM(-7), CM(7), CM(-4), CM(4), FACE_Y1 | FACE_Z1);
 	for (i = -1; i <= 1; i++) {
-		modelTube(AXIS_Z, CM(-4), CM(7), CM(185) * i, 0, CM(14), CM(14), 0, ANGLE_ONE, 6);
 		modelDisc(AXIS_Z, CM(7), CM(185) * i, 0, CM(14), 0, ANGLE_ONE, 6, 0);
 	}
 	modelEnd(&sSideRod);
@@ -248,8 +291,7 @@ static void MakeRods(void)
 	// 主連棒。動輪のピンが原点で、+X の先に、クロスヘッドが付く
 	modelBegin();
 	modelColor(COLOR_SILVER);
-	modelBox(0, MAIN_ROD_LENGTH, CM(-9), CM(9), CM(-4), CM(4), FACE_ALL);
-	modelTube(AXIS_Z, CM(-6), CM(6), 0, 0, CM(17), CM(17), 0, ANGLE_ONE, 6);
+	modelBox(0, MAIN_ROD_LENGTH, CM(-9), CM(9), CM(-4), CM(4), FACE_Y1 | FACE_Z0 | FACE_Z1);
 	modelDisc(AXIS_Z, CM(6), 0, 0, CM(17), 0, ANGLE_ONE, 6, 0);
 	modelDisc(AXIS_Z, CM(-6), 0, 0, CM(17), 0, ANGLE_ONE, 6, 1);
 	modelEnd(&sMainRod);
@@ -257,9 +299,9 @@ static void MakeRods(void)
 	// クロスヘッドとピストンの棒。主連棒の先が原点
 	modelBegin();
 	modelColor(COLOR_IRON);
-	modelBox(CM(-22), CM(22), CM(-19), CM(19), CM(-9), CM(9), FACE_ALL);
+	modelBox(CM(-22), CM(22), CM(-19), CM(19), CM(-9), CM(9), FACE_Y1 | FACE_Z0 | FACE_Z1);
 	modelColor(COLOR_SILVER);
-	modelTube(AXIS_X, CM(22), CM(150), 0, 0, CM(6), CM(6), 0, ANGLE_ONE, 6);
+	modelTube(AXIS_X, CM(22), CM(150), 0, 0, CM(6), CM(6), 0, ANGLE_ONE, 4);
 	modelEnd(&sPiston);
 }
 //--------------------------------------------------------------------------------------------------
@@ -274,10 +316,19 @@ void locoInit(void)
 
 	modelBegin();
 	MakeBody();
-	MakeTender();
 	modelEnd(&sBody);
+	modelBegin();
+	MakeFront();
+	modelEnd(&sFront);
+	modelBegin();
+	MakeBack();
+	modelEnd(&sBack);
 
 	for (side = 0; side < SIDE_COUNT; side++) {
+		modelBegin();
+		MakeSide(side);
+		modelEnd(&sSide[side]);
+
 		modelBegin();
 		MakeDrive(side);
 		modelEnd(&sDrive[side]);
@@ -358,7 +409,7 @@ static void DrawSide(int x, int wheel, int side)
 }
 //--------------------------------------------------------------------------------------------------
 // locoDraw
-// Desc		: 機関車を描く
+// Desc		: 機関車を描く。形を、見える向きごとに分けておいて、見えない向きのものは飛ばす
 // Param	: 位置（X）
 //			: 動輪の角度 × LOCO_WHEEL_ONE
 // Return	: なし
@@ -372,10 +423,18 @@ void locoDraw(int x, int wheel)
 	matrixIdentity(&matrix);
 	matrix.t[0] = x;
 	viewDraw(&sBody, &matrix);
+	eye = viewEyeX() - x;
+	if (eye > LOCO_BACK) {
+		viewDraw(&sFront, &matrix);
+	}
+	if (eye < LOCO_FRONT) {
+		viewDraw(&sBack, &matrix);
+	}
 
 	eye = viewEyeZ();
 	for (side = 0; side < SIDE_COUNT; side++) {
 		if (((side == SIDE_RIGHT) && (eye > -SIDE_HIDE)) || ((side == SIDE_LEFT) && (eye < SIDE_HIDE))) {
+			viewDraw(&sSide[side], &matrix);
 			DrawSide(x, wheel, side);
 		}
 	}
