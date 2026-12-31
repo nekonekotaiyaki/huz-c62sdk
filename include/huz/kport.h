@@ -19,7 +19,7 @@ void kport_start_first(int port);
 int kport_is_done(int port);
 
 // 結果を読む。終わった印と、割り込みは、ここで消える
-unsigned long kport_read(int port);
+unsigned int kport_read(int port);
 
 // つながっているもの
 #define	KPORT_TYPE(data)	((int)((data) >> 28))				// <シグネチャ>

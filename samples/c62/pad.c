@@ -34,7 +34,7 @@ void padInit(void)
 //--------------------------------------------------------------------------------------------------
 void padUpdate(void)
 {
-	unsigned long data;
+	unsigned int data;
 	int now;
 	int i;
 

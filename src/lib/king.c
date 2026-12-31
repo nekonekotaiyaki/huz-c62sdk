@@ -26,7 +26,7 @@ void king_write_reg(int reg, unsigned short data)
 //			: 値
 // Return	: なし
 //--------------------------------------------------------------------------------------------------
-void king_write_reg32(int reg, unsigned long data)
+void king_write_reg32(int reg, unsigned int data)
 {
 	OUT16(KING_AR, reg);
 	OUT32(KING_DR, data);
@@ -58,7 +58,7 @@ unsigned short king_read_reg(int reg)
 // Param	: 番号（KING_*）
 // Return	: 値
 //--------------------------------------------------------------------------------------------------
-unsigned long king_read_reg32(int reg)
+unsigned int king_read_reg32(int reg)
 {
 	OUT16(KING_AR, reg);
 	return (IN32(KING_DR));
@@ -69,7 +69,7 @@ unsigned long king_read_reg32(int reg)
 // Param	: なし
 // Return	: KING_STATUS_*
 //--------------------------------------------------------------------------------------------------
-unsigned long king_read_status(void)
+unsigned int king_read_status(void)
 {
 	return (IN32(KING_STATUS));
 }
@@ -81,7 +81,7 @@ unsigned long king_read_status(void)
 //			: ワード数
 // Return	: なし
 //--------------------------------------------------------------------------------------------------
-void king_write_kram(unsigned long address, const unsigned short *data, int words)
+void king_write_kram(unsigned int address, const unsigned short *data, int words)
 {
 	king_write_reg32(KING_KRAM_WRITE_ADDRESS, address);
 	OUT16(KING_AR, KING_KRAM_DATA);
@@ -98,7 +98,7 @@ void king_write_kram(unsigned long address, const unsigned short *data, int word
 //			: ワード数
 // Return	: なし
 //--------------------------------------------------------------------------------------------------
-void king_fill_kram(unsigned long address, unsigned short data, int words)
+void king_fill_kram(unsigned int address, unsigned short data, int words)
 {
 	king_write_reg32(KING_KRAM_WRITE_ADDRESS, address);
 	OUT16(KING_AR, KING_KRAM_DATA);
@@ -115,7 +115,7 @@ void king_fill_kram(unsigned long address, unsigned short data, int words)
 //			: ワード数
 // Return	: なし
 //--------------------------------------------------------------------------------------------------
-void king_read_kram(unsigned long address, unsigned short *data, int words)
+void king_read_kram(unsigned int address, unsigned short *data, int words)
 {
 	king_write_reg32(KING_KRAM_READ_ADDRESS, address);
 	OUT16(KING_AR, KING_KRAM_DATA);

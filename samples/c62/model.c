@@ -10,7 +10,7 @@
 
 #define	BUFFER_WORDS		(16384)		// 1つの形の最大
 #define	BANK_FIRST			(1)			// 形を置く、最初のバンク
-#define	BANK_BYTES			(0x10000L)
+#define	BANK_BYTES			(0x10000)
 #define	VERTEX_BITS			(3)			// 1m を 256 から 2048（頂点の座標。16m で 1.0）にする
 #define	NORMAL_MAX			(0x7FFF)
 

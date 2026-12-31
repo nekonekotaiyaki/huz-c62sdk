@@ -61,12 +61,12 @@ static int sLife;
 static int sSpeed;
 static int sInterval;
 static int sWait;					// 次の魚が出るまでのフレーム数
-static long sScore;
-static long sHigh;
-static unsigned long sRandom;
+static int sScore;
+static int sHigh;
+static unsigned int sRandom;
 
 static int Random(int count);
-static void DrawNumber(int x, int y, long value);
+static void DrawNumber(int x, int y, int value);
 static void Frame(void);
 static void StartGame(void);
 static void UpdateCat(void);
@@ -96,7 +96,7 @@ static int Random(int count)
 //			: 値
 // Return	: なし
 //--------------------------------------------------------------------------------------------------
-static void DrawNumber(int x, int y, long value)
+static void DrawNumber(int x, int y, int value)
 {
 	char text[SCORE_DIGITS + 1];
 	int i;

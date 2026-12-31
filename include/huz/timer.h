@@ -22,6 +22,6 @@ unsigned short timer_read_reg(int reg);
 #define	TIMER_DONE				(0x04)								// <TIREQ> 終わった印。割り込みのハンドラでは、これを書かずに TIMER_CONTROL に書いて、消す
 
 // 時間から TIMER_PERIOD の値を作る（45000 マイクロ秒まで）
-#define	TIMER_MICROSECONDS(us)	(((unsigned long)(us) * 63) / 44)
+#define	TIMER_MICROSECONDS(us)	(((unsigned int)(us) * 63) / 44)
 
 #endif	// __HUZ_TIMER_H__

@@ -36,9 +36,9 @@ void irq_enable(void)
 // Param	: なし
 // Return	: 禁止する前の PSW。irq_restore に渡す
 //--------------------------------------------------------------------------------------------------
-unsigned long irq_disable(void)
+unsigned int irq_disable(void)
 {
-	unsigned long psw;
+	unsigned int psw;
 
 	psw = _PSW;
 	_PSW = psw | PSW_ID;
@@ -50,7 +50,7 @@ unsigned long irq_disable(void)
 // Param	: irq_disable の戻り値
 // Return	: なし
 //--------------------------------------------------------------------------------------------------
-void irq_restore(unsigned long psw)
+void irq_restore(unsigned int psw)
 {
 	_PSW = (_PSW & ~PSW_ID) | (psw & PSW_ID);
 }
@@ -74,18 +74,18 @@ void irq_set_level(int level)
 void irq_set_handler(int level, void (*handler)())
 {
 	volatile unsigned short *vector;
-	unsigned long psw;
-	unsigned long chcw;
-	long offset;
+	unsigned int psw;
+	unsigned int chcw;
+	int offset;
 
 	vector = (volatile unsigned short *)(VECTOR_TABLE + (VECTOR_LEVEL_MAX - level) * 4);
-	offset = (long)handler - (long)vector;
+	offset = (int)handler - (int)vector;
 
 	psw = irq_disable();
 	vector[0] = OPCODE_JR | ((offset >> 16) & JR_HIGH_MASK);
 	vector[1] = offset;
 	chcw = _CHCW;
-	_CHCW = CHCW_CLEAR_ONE | CHCW_ENTRY((long)vector);
+	_CHCW = CHCW_CLEAR_ONE | CHCW_ENTRY((int)vector);
 	_CHCW = chcw;
 	irq_restore(psw);
 }
