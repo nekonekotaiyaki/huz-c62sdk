@@ -350,6 +350,7 @@ void aurora_write_texture_unpacked(int bank, int address, const unsigned short *
 #define	AURORA_SCT_INVISIBLE						(0x4000)													// [1] <PDD> 色は描かない
 #define	AURORA_SCT_Z_COMPARE						(0x2000)													// [1] <Zcmp>
 #define	AURORA_SCT_Z_WRITE							(0x1000)													// [1] <ZWen>
+#define	AURORA_SCT_FLAG_SET(flags)					((flags) << 4)												// [1] <Flag set bits> 描いた所に付ける印（0〜15）。AURORA_CLEAR_HIDDEN のときは、下の2ビットを 1 にする
 #define	AURORA_SCT_SIZE(w, h)						((((h) - 1) << 8) | ((w) - 1))
 #define	AURORA_SCT_POS(x, y)						(((y) << 8) | (x))
 

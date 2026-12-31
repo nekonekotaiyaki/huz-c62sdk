@@ -1,22 +1,19 @@
 //--------------------------------------------------------------------------------------------------
 // File		: view.c
-// Desc		: 画面のラッパー。HuC6273 で 3D を描いて、後ろに KING の BG で空を出す
-//			: 手前から、HuC6273、KING の BG0（空と地面）
+// Desc		: 画面のラッパー。HuC6273 で 3D を描いて、後ろに KING の BG で、空と山を出す
+//			: 手前から、HuC6273、KING の BG0（空と山と地面）
 // License	: zlib（全文は LICENSE）
 //--------------------------------------------------------------------------------------------------
 #include <huz/aurora.h>
 #include <huz/king.h>
 #include <huz/nt.h>
 #include <huz/sup.h>
+#include "sprite.h"
 #include "view.h"
 
 #define	WORDS(array)		(sizeof(array) / sizeof((array)[0]))
-#define	SCREEN_W			(256)
-#define	SCREEN_H			(240)
 
-// 色。HuC6273 は、9ビットの番号を、明るさ（I）4ビットと色（C）5ビットに分けて使う（番号 = I × 32 + C）
-// C は 0〜15 だけを使って、残り（16〜31）の16色ずつを、KING の BG に使う
-#define	PALETTE_3D(color, light)	((light) * 32 + (color))
+// 3D の色の番号（C）は 0〜15 だけを使って、残り（16〜31）の16色ずつを、KING の BG に使う
 #define	PALETTE_BAND				(16)		// KING の、奇数番目のパレット
 #define	LIGHT_COUNT			(16)
 
@@ -31,6 +28,12 @@
 #define	KRAM_BAT			(0x0000)
 #define	KRAM_TILE			(0x0800)
 #define	KRAM_UNIT(address)	((address) >> 10)
+// 山。地平線の上の、タイル MOUNTAIN_ROWS 段分。横に1周つながる
+#define	MOUNTAIN_ROWS		(3)
+#define	MOUNTAIN_PALETTE	(5)			// KING のパレット
+#define	MOUNTAIN_TILE		(64)		// タイルの番号の始まり
+#define	MOUNTAIN_COLOR		(15)
+#define	SCROLL_YAW			(6)			// 向き1で、横に動くドット数。1周が、絵の幅の倍数になる
 #define	HORIZON				(BAND_SKY * BAND_ROWS * 8)	// 絵の中の、地平線の高さ
 
 // 遠近。画面の横の端（128ドット）は、距離の半分の広さになる
@@ -58,9 +61,14 @@ static const unsigned short sSetup[] = {
 	AURORA_COMMAND(AURORA_CMD_WRITE_TE | AURORA_TE_LIGHT_RATE, 5), 0x1800, 0x5000, 0x2800, 0x4000, 0x1000,
 };
 
+// ここまでの 3D を描き終わったら知らせる（AURORA_IRQ_PE_SYNC）。スプライトは、3D とは別に動くので、これを待ってから描く
+static const unsigned short sSync[] = {
+	AURORA_COMMAND(AURORA_CMD_WRITE_PE | AURORA_PE_CONTROL, 1), AURORA_PE_SYNC,
+};
+
 // 画面を切り替えて、消し終わったら知らせる（AURORA_IRQ_PE_SYNC）
 // 切り替えと消去が終わるまで待たされるのは、次に FRAME_CONTROL を書くとき。だから、何もしない FRAME_CONTROL を
-// 1つ挟んでから、知らせを頼む。挟まないと、切り替わる前のバッファに、次の絵を描いてしまう<Appendix A>
+// 1つ挟んでから、知らせを頼む。挟まないと、切り替わる前のバッファに、次の絵を描いてしまう <Appendix A>
 static const unsigned short sSwap[] = {
 	AURORA_COMMAND(AURORA_CMD_WRITE_PE | AURORA_PE_FRAME_CONTROL, 1),
 		AURORA_PE_SWAP | AURORA_PE_SHOW_OTHER | AURORA_PE_SWAP_VBLANK,
@@ -84,7 +92,7 @@ static const int sLight[2][3] = {
 	{ -1500, 3700, -900 },
 };
 
-// 物の色。暗いほうから16段階。明るい6段階は、光っているところ
+// 色。暗いほうから16段階。物の色の、明るい6段階は、光っているところ
 static const unsigned short sColors[COLOR_COUNT - 1][16] = {
 	{
 		NT_COLOR(6, 8, 8), NT_COLOR(13, 8, 8), NT_COLOR(19, 8, 8), NT_COLOR(26, 8, 8),
@@ -152,6 +160,30 @@ static const unsigned short sColors[COLOR_COUNT - 1][16] = {
 		NT_COLOR(73, 6, 12), NT_COLOR(80, 6, 13), NT_COLOR(97, 6, 12), NT_COLOR(113, 6, 12),
 		NT_COLOR(130, 6, 12), NT_COLOR(146, 6, 12), NT_COLOR(163, 6, 12), NT_COLOR(179, 6, 11),
 	},
+	{
+		NT_COLOR(36, 8, 8), NT_COLOR(49, 8, 8), NT_COLOR(63, 8, 8), NT_COLOR(76, 8, 8),
+		NT_COLOR(90, 8, 9), NT_COLOR(103, 8, 9), NT_COLOR(117, 8, 9), NT_COLOR(130, 8, 9),
+		NT_COLOR(144, 8, 9), NT_COLOR(157, 8, 9), NT_COLOR(171, 8, 9), NT_COLOR(184, 8, 9),
+		NT_COLOR(198, 8, 8), NT_COLOR(211, 8, 8), NT_COLOR(225, 8, 8), NT_COLOR(238, 8, 8),
+	},
+	{
+		NT_COLOR(16, 8, 8), NT_COLOR(250, 8, 8), NT_COLOR(225, 3, 10), NT_COLOR(120, 6, 13),
+		NT_COLOR(0, 8, 8), NT_COLOR(0, 8, 8), NT_COLOR(0, 8, 8), NT_COLOR(0, 8, 8),
+		NT_COLOR(0, 8, 8), NT_COLOR(0, 8, 8), NT_COLOR(0, 8, 8), NT_COLOR(0, 8, 8),
+		NT_COLOR(0, 8, 8), NT_COLOR(0, 8, 8), NT_COLOR(0, 8, 8), NT_COLOR(0, 8, 8),
+	},
+	{
+		NT_COLOR(10, 7, 7), NT_COLOR(16, 7, 7), NT_COLOR(22, 7, 7), NT_COLOR(28, 7, 7),
+		NT_COLOR(34, 7, 7), NT_COLOR(40, 7, 7), NT_COLOR(46, 7, 7), NT_COLOR(52, 7, 7),
+		NT_COLOR(58, 7, 7), NT_COLOR(64, 7, 7), NT_COLOR(70, 7, 7), NT_COLOR(79, 7, 7),
+		NT_COLOR(88, 7, 7), NT_COLOR(97, 7, 7), NT_COLOR(106, 7, 7), NT_COLOR(115, 7, 7),
+	},
+	{
+		NT_COLOR(30, 8, 8), NT_COLOR(41, 8, 8), NT_COLOR(52, 8, 8), NT_COLOR(63, 8, 8),
+		NT_COLOR(74, 8, 8), NT_COLOR(85, 8, 8), NT_COLOR(96, 8, 9), NT_COLOR(107, 8, 9),
+		NT_COLOR(118, 8, 9), NT_COLOR(129, 8, 9), NT_COLOR(140, 8, 9), NT_COLOR(151, 8, 9),
+		NT_COLOR(162, 8, 9), NT_COLOR(173, 8, 8), NT_COLOR(184, 8, 8), NT_COLOR(195, 8, 8),
+	},
 };
 
 // 空の帯。上から下へ。最後の6つは地面
@@ -167,30 +199,33 @@ static const unsigned short sBands[BAND_COUNT] = {
 	NT_COLOR(186, 6, 10),
 	NT_COLOR(208, 6, 10),
 	NT_COLOR(226, 6, 9),
-	NT_COLOR(88, 8, 8),
-	NT_COLOR(79, 8, 8),
-	NT_COLOR(68, 8, 8),
-	NT_COLOR(58, 8, 8),
-	NT_COLOR(49, 8, 8),
-	NT_COLOR(42, 8, 8),
+	NT_COLOR(84, 7, 8),
+	NT_COLOR(76, 7, 8),
+	NT_COLOR(67, 7, 8),
+	NT_COLOR(58, 7, 8),
+	NT_COLOR(50, 7, 8),
+	NT_COLOR(43, 7, 8),
 };
+static const unsigned short sMountainColor = NT_COLOR(70, 9, 9);
 
 static MATRIX sCamera;
+static int sIsDrawing;		// 形のコマンドの列が、動いている
 
-static void WaitIrq(int mask);
 static void Swap(void);
 static void InitAurora(void);
 static void InitKing(void);
 static void InitNt(void);
 static void LoadBands(void);
+static void LoadMountain(void);
+static void WaitDraw(void);
 
 //--------------------------------------------------------------------------------------------------
-// WaitIrq
+// viewWaitIrq
 // Desc		: HuC6273 の印が立つのを待って、消す
 // Param	: AURORA_IRQ_*
 // Return	: なし
 //--------------------------------------------------------------------------------------------------
-static void WaitIrq(int mask)
+void viewWaitIrq(int mask)
 {
 	while ((aurora_read_reg(AURORA_IRQ_STATUS) & mask) == 0) {
 		;
@@ -206,7 +241,7 @@ static void WaitIrq(int mask)
 static void Swap(void)
 {
 	aurora_send_command(sSwap, WORDS(sSwap));
-	WaitIrq(AURORA_IRQ_PE_SYNC);
+	viewWaitIrq(AURORA_IRQ_PE_SYNC);
 }
 //--------------------------------------------------------------------------------------------------
 // InitAurora
@@ -276,6 +311,52 @@ static void LoadBands(void)
 	}
 }
 //--------------------------------------------------------------------------------------------------
+// LoadMountain
+// Desc		: 山を、KING のタイルにして、地平線の上に並べる
+//			: 山の高さは、周期の違う波を足して作る。後ろの空は、帯と同じ模様にする
+// Param	: なし
+// Return	: なし
+//--------------------------------------------------------------------------------------------------
+static void LoadMountain(void)
+{
+	unsigned short tile[TILE_WORDS];
+	unsigned short line[MAP_W];
+	int top;
+	int band;
+	int color;
+	int row;
+	int column;
+	int x;
+	int y;
+	int i;
+
+	for (row = 0; row < MOUNTAIN_ROWS; row++) {
+		top = BAND_SKY * BAND_ROWS - MOUNTAIN_ROWS + row;		// タイルの段
+		band = top / BAND_ROWS;
+		for (column = 0; column < MAP_W; column++) {
+			for (y = 0; y < 8; y++) {
+				tile[y * 2] = 0;
+				tile[y * 2 + 1] = 0;
+				for (x = 0; x < 8; x++) {
+					i = column * 8 + x;
+					i = ((mathSin(i * 2) * 3 + mathSin(i * 5 + 40) * 4 + mathSin(i * 11) * 2) >> ROT_BITS) + 11;	// 高さ
+					color = band % (BAND_COLORS - 1) + 1;
+					if (((top % BAND_ROWS) != 0) && (band != BAND_SKY - 1) && (((x + y) & 1) != 0)) {
+						color++;
+					}
+					if ((MOUNTAIN_ROWS - row) * 8 - y <= i) {
+						color = MOUNTAIN_COLOR;
+					}
+					tile[y * 2 + x / 4] |= color << ((3 - (x & 3)) * 4);
+				}
+			}
+			king_write_kram(KING_KRAM_ADDRESS(0, KRAM_TILE + (MOUNTAIN_TILE + row * MAP_W + column) * TILE_WORDS, 1), tile, TILE_WORDS);
+			line[column] = KING_BG_TILE(MOUNTAIN_PALETTE, MOUNTAIN_TILE + row * MAP_W + column);
+		}
+		king_write_kram(KING_KRAM_ADDRESS(0, KRAM_BAT + top * MAP_W, 1), line, MAP_W);
+	}
+}
+//--------------------------------------------------------------------------------------------------
 // InitKing
 // Desc		: KING の BG を決める。BG0 だけを使う
 // Param	: なし
@@ -299,7 +380,7 @@ static void InitKing(void)
 
 	king_write_reg(KING_BG_MODE, KING_BG_PLANE(0, KING_BG_BLOCK_16COLOR));
 	king_write_reg(KING_BG_PRIORITY, KING_BG_ORDER(0, 1));
-	king_write_reg(KING_BG_WRAP, 0);
+	king_write_reg(KING_BG_WRAP, 0x0001);		// BG0 は、端でつながる
 	king_write_reg(KING_BG_BAT0, KRAM_UNIT(KRAM_BAT));
 	king_write_reg(KING_BG_SUB_BAT0, KRAM_UNIT(KRAM_BAT));
 	king_write_reg(KING_BG_CG0, KRAM_UNIT(KRAM_TILE));
@@ -308,6 +389,7 @@ static void InitKing(void)
 	king_write_reg(KING_BG_SCROLL_X0, 0);
 	king_write_reg(KING_BG_SCROLL_Y0, 0);
 	LoadBands();
+	LoadMountain();
 }
 //--------------------------------------------------------------------------------------------------
 // InitNt
@@ -334,6 +416,11 @@ static void InitNt(void)
 		}
 	}
 
+	for (i = 1; i < MOUNTAIN_COLOR; i++) {
+		nt_write_palette(MOUNTAIN_PALETTE * 16 + i, &sBands[i - 1], 1);
+	}
+	nt_write_palette(MOUNTAIN_PALETTE * 16 + MOUNTAIN_COLOR, &sMountainColor, 1);
+
 	nt_write_reg(NT_PALETTE_BASE0, NT_PALETTE_BASE(0, 256));	// HuC6273 のときは、いつもこの値
 	nt_write_reg(NT_PALETTE_BASE1, NT_PALETTE_BASE(0, 0));
 	nt_write_reg(NT_PRIORITY0, NT_PRIORITY_SUP(6, 7, 0));		// HuC6273 の重なり。2つを続いた数にする
@@ -355,6 +442,8 @@ void viewInit(void)
 	InitKing();
 	InitNt();
 	matrixIdentity(&sCamera);
+	sIsDrawing = 0;
+	spriteInit();
 
 	// HuC6273 を出すときも、HuC6270 の BG とスプライトの、両方を表示にする
 	nt_write_reg(NT_CONTROL, NT_LINE_263 | NT_DOT_5MHZ | NT_SHOW_BG | NT_SHOW_SPRITE | NT_SHOW_KING0);
@@ -412,6 +501,7 @@ void viewCamera(int targetX, int targetY, int yaw, int pitch, int distance)
 			*p++ = value * 0x7FFF / (ROT_ONE + 8);		// 誤差で 1.0 を超えないように、少し小さくする
 		}
 	}
+	WaitDraw();
 	aurora_send_command(command, p - command);
 
 	// 遠くの地平線は、見下ろすほど上に見える。横の端が距離の半分なので、ドット数は 256 × tan
@@ -421,6 +511,17 @@ void viewCamera(int targetX, int targetY, int yaw, int pitch, int distance)
 		value = MAP_H * 8 - SCREEN_H;
 	}
 	king_write_reg(KING_BG_SCROLL_Y0, value);
+	king_write_reg(KING_BG_SCROLL_X0, yaw * SCROLL_YAW);
+}
+//--------------------------------------------------------------------------------------------------
+// viewEyeX
+// Desc		: 視点の X を求める。カメラの行列を、逆にたどる
+// Param	: なし
+// Return	: X（METER が 1m）
+//--------------------------------------------------------------------------------------------------
+int viewEyeX(void)
+{
+	return (-(sCamera.m[0][0] * sCamera.t[0] + sCamera.m[1][0] * sCamera.t[1] + sCamera.m[2][0] * sCamera.t[2]) >> ROT_BITS);
 }
 //--------------------------------------------------------------------------------------------------
 // viewEyeZ
@@ -431,6 +532,76 @@ void viewCamera(int targetX, int targetY, int yaw, int pitch, int distance)
 int viewEyeZ(void)
 {
 	return (-(sCamera.m[0][2] * sCamera.t[0] + sCamera.m[1][2] * sCamera.t[1] + sCamera.m[2][2] * sCamera.t[2]) >> ROT_BITS);
+}
+//--------------------------------------------------------------------------------------------------
+// viewIsVisible
+// Desc		: 画面に入るかを調べる。入らないものは、描かずに飛ばす
+// Param	: 中心の X
+//			: Y
+//			: Z
+//			: X の方向に延びている長さの、半分
+//			: 太さ（半径）
+// Return	: 1 なら入る
+//--------------------------------------------------------------------------------------------------
+int viewIsVisible(int x, int y, int z, int half, int radius)
+{
+	int distance;
+	int side;
+	int height;
+	int size;
+
+	// NEAR をまたぐものは、HuC6273 が切ってくれる。視点の後ろまで届くものは描けない
+	distance = -(((sCamera.m[2][0] * x + sCamera.m[2][1] * y + sCamera.m[2][2] * z) >> ROT_BITS) + sCamera.t[2]);
+	size = radius + ((half * ((sCamera.m[2][0] < 0) ? -sCamera.m[2][0] : sCamera.m[2][0])) >> ROT_BITS);
+	if ((distance - size < METER) || (distance + size > FAR)) {
+		return (0);
+	}
+	// 画面の端は、距離の半分のところ。斜めなので、少し大きくみる。奥の端まで届くものも入れる
+	side = ((sCamera.m[0][0] * x + sCamera.m[0][1] * y + sCamera.m[0][2] * z) >> ROT_BITS) + sCamera.t[0];
+	height = ((sCamera.m[1][0] * x + sCamera.m[1][1] * y + sCamera.m[1][2] * z) >> ROT_BITS) + sCamera.t[1];
+	distance = (distance + size) / 2 + radius + radius / 4;
+	size = (half * ((sCamera.m[0][0] < 0) ? -sCamera.m[0][0] : sCamera.m[0][0])) >> ROT_BITS;
+	return ((side - size < distance) && (side + size > -distance) && (height < distance) && (height > -distance));
+}
+//--------------------------------------------------------------------------------------------------
+// viewProject
+// Desc		: 点の、画面での位置を求める。HuC6273 が 3D でする計算と同じ
+// Param	: 出力先
+//			: X
+//			: Y
+//			: Z
+// Return	: 1 なら求まった。0 は、近すぎるか、後ろ
+//--------------------------------------------------------------------------------------------------
+int viewProject(POINT *out, int x, int y, int z)
+{
+	int distance;
+
+	distance = -(((sCamera.m[2][0] * x + sCamera.m[2][1] * y + sCamera.m[2][2] * z) >> ROT_BITS) + sCamera.t[2]);
+	if ((distance <= NEAR) || (distance >= FAR)) {
+		return (0);
+	}
+	out->x = SCREEN_W / 2 + (((sCamera.m[0][0] * x + sCamera.m[0][1] * y + sCamera.m[0][2] * z) >> ROT_BITS) + sCamera.t[0]) * SCREEN_W / distance;
+	out->y = SCREEN_H / 2 - (((sCamera.m[1][0] * x + sCamera.m[1][1] * y + sCamera.m[1][2] * z) >> ROT_BITS) + sCamera.t[1]) * SCREEN_W / distance;
+	// 奥行きは、NEAR で 65535、FAR で 0
+	out->z = 0xFFFF * (NEAR / METER) / ((FAR - NEAR) / METER) * ((FAR - distance) / 16) / (distance / 16);
+	if (out->z > 0xFFFF) {
+		out->z = 0xFFFF;
+	}
+	out->distance = distance;
+	return (1);
+}
+//--------------------------------------------------------------------------------------------------
+// WaitDraw
+// Desc		: 動いているコマンドの列が終わるのを待つ。終わるまで、次のコマンドは送れない
+// Param	: なし
+// Return	: なし
+//--------------------------------------------------------------------------------------------------
+static void WaitDraw(void)
+{
+	if (sIsDrawing) {
+		viewWaitIrq(AURORA_IRQ_MACRO_DONE);
+		sIsDrawing = 0;
+	}
 }
 //--------------------------------------------------------------------------------------------------
 // viewDraw
@@ -487,18 +658,23 @@ void viewDraw(const MODEL *model, const MATRIX *matrix)
 		}
 	}
 
-	// 前のマクロが終わるまで、コマンドは送れない
+	// 前の形を待つのは、ここまで計算してから。HuC6273 が前の形を描いている間に、CPU が次の計算をする
+	WaitDraw();
 	aurora_send_command(command, p - command);
 	aurora_run_command(model->bank, model->address, model->words);
-	WaitIrq(AURORA_IRQ_MACRO_DONE);
+	sIsDrawing = 1;
 }
 //--------------------------------------------------------------------------------------------------
 // viewUpdate
-// Desc		: 描き終わるのを待って、画面に出す
+// Desc		: 3D を描き終わるのを待って、スプライトを重ねて、画面に出す
 // Param	: なし
 // Return	: なし
 //--------------------------------------------------------------------------------------------------
 void viewUpdate(void)
 {
+	WaitDraw();
+	aurora_send_command(sSync, WORDS(sSync));
+	viewWaitIrq(AURORA_IRQ_PE_SYNC);
+	spriteDraw();
 	Swap();
 }
