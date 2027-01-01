@@ -18,4 +18,8 @@ typedef struct _PAGE {
 void seaInit(void);
 void seaUpdate(void);
 
+// page_board.c
+void boardInit(void);
+void boardUpdate(void);
+
 #endif	// __BG_PAGE_H__

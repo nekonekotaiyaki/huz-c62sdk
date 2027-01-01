@@ -15,6 +15,10 @@
 extern const unsigned short gSeaKcg[];
 extern const unsigned short gSeaMap[];
 extern const unsigned short gSeaClut[];
+extern const unsigned short gPoleKcg[];
+extern const unsigned short gPoleMap[];
+extern const unsigned short gBoardKcg[];
+extern const unsigned short gBoardClut[];
 
 void filePictureToSup(const unsigned short *file, int chip, int address);
 void filePictureToKing(const unsigned short *file, int address);
