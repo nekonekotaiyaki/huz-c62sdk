@@ -26,4 +26,8 @@ void boardUpdate(void);
 void roadInit(void);
 void roadUpdate(void);
 
+// page_torch.c
+void torchInit(void);
+void torchUpdate(void);
+
 #endif	// __BG_PAGE_H__

@@ -173,6 +173,31 @@ void screenShowText(int isShow)
 	Show();
 }
 //--------------------------------------------------------------------------------------------------
+// screenReset
+// Desc		: 前のページが変えたものを、元に戻す。線ごとの書き換えを止めてから呼ぶこと
+// Param	: なし
+// Return	: なし
+//--------------------------------------------------------------------------------------------------
+void screenReset(void)
+{
+	screenSetPlanes(0);
+	screenClearSprites();
+	sup_write_reg(1, SUP_CONTROL, 0);
+	nt_write_reg(NT_PALETTE_BASE1, NT_PALETTE_BASE(SCREEN_PALETTE_KING, SCREEN_PALETTE_KING1));
+	nt_write_reg(NT_PRIORITY0, SCREEN_PRIORITY);
+	nt_write_reg(NT_BLEND, 0);
+}
+//--------------------------------------------------------------------------------------------------
+// screenIsText
+// Desc		: 字を出しているか
+// Param	: なし
+// Return	: 出していれば 0 以外
+//--------------------------------------------------------------------------------------------------
+int screenIsText(void)
+{
+	return (sIsText);
+}
+//--------------------------------------------------------------------------------------------------
 // screenClearSprites
 // Desc		: スプライトを全部消す
 // Param	: なし

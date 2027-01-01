@@ -19,6 +19,7 @@ static const PAGE sPages[] = {
 	{ "ラスター多重スクロール", "左右 速さ  上下 波  III 種明かし  IV 電柱", seaInit, seaUpdate },
 	{ "迷路板（回転と拡大）", "左右 回す  上下 拡大  III 次の迷路", boardInit, boardUpdate },
 	{ "雲の上の線路（奥へ延びる地面）", "左右 曲がる  上下 速さ  III 上がる", roadInit, roadUpdate },
+	{ "松明（穴の空いた影）", "十字 歩く  III 穴の形  IV 灯を消す", torchInit, torchUpdate },
 };
 #define	PAGE_COUNT			(sizeof(sPages) / sizeof(sPages[0]))
 
@@ -37,8 +38,7 @@ static void OpenPage(int no)
 	char *p;
 
 	rasterExit();
-	screenSetPlanes(0);
-	screenClearSprites();
+	screenReset();
 	textClear(0, 0, TEXT_W, TEXT_H);
 	rasterInit();
 	sPages[no].init();
@@ -46,6 +46,7 @@ static void OpenPage(int no)
 	p = textAdd(p, "　");
 	textAdd(p, sPages[no].title);
 	textLine(0, LINE_TITLE, TEXT_W, TEXT_TITLE, text);
+	textLine(0, LINE_STATUS, TEXT_W, TEXT_NORMAL, "");
 	textLine(0, LINE_GUIDE, TEXT_W, TEXT_NORMAL, sPages[no].guide);
 	screenSync();
 }
