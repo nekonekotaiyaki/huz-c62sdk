@@ -29,6 +29,7 @@ To play or to write a game, start from [huz-c62env](https://github.com/nekonekot
 - `samples/c62/` 3D sample game "C62"
 - `samples/save/` Save and load sample "A Cat's Stroll" (猫のおさんぽ)
 - `samples/movie/` Movie streaming from CD-ROM, with a bootable disc image
+- `samples/book/` Loading from CD-ROM to main memory while the screen keeps moving, "The Locomotive Picture Book" (機関車の絵本)
 - `tools/build.sh` Builds the SDK
 
 Comments in the source and the headers are in Japanese.
