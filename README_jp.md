@@ -28,6 +28,7 @@ Software Development Kit for Huz on HuC62 chipset Emulation System
 - `samples/cat/` 見本のゲーム「猫と魚」
 - `samples/c62/` 3D の見本のゲーム「C62」
 - `samples/save/` セーブとロードの見本「猫のおさんぽ」
+- `samples/movie/` CD から動画を流す見本。起動できる CD のイメージも作る
 - `tools/build.sh` SDK を作る
 
 ## 作り方

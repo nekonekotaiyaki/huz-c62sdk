@@ -36,6 +36,12 @@ int king_scsi_send_command(int id, const unsigned char *cdb, int size);
 int king_scsi_read_data(unsigned char *data, int size);
 int king_scsi_read_status(void);
 
+// 読むデータを、CPU を使わずに KRAM へ入れる（DMA）。始めるだけで、すぐ戻る。動いている間、ほかのことができる
+// 順番は、命令を送る → king_scsi_start_dma → king_scsi_check_dma が KING_SCSI_DMA_BUSY でなくなるまで、ときどき調べる → 状態を読む
+// ページは、先に KING_KRAM_PAGE の KING_PAGE_SCSI で決めておく。address は、KRAM のアドレス（ワード）、size は、バイト数（偶数。256K まで）
+void king_scsi_start_dma(unsigned int address, int size);
+int king_scsi_check_dma(void);
+
 // レジスタ: SCSI
 #define	KING_SCSI_DATA			(0x00)	// <R00 出力データ／カレントデータ>
 #define	KING_SCSI_INITIATOR		(0x01)	// <R01 イニシエータコマンド>
@@ -196,6 +202,7 @@ int king_scsi_read_status(void);
 // KING_SCSI_DMA_CONTROL
 #define	KING_SCSI_DMA_ENABLE	(0x0001)	// <DMA EBL>
 #define	KING_SCSI_DMA_IRQ		(0x0002)	// <DMA INT>
+#define	KING_SCSI_DMA_END		(0x0001)	// <DMA END> 読んだとき。全部来た。読むと消える。上の2つは、書くときの意味
 
 // king_read_status
 #define	KING_STATUS_REG(status)	((int)((status) & 0x7F))	// 今選んでいるレジスタの番号
@@ -207,5 +214,9 @@ int king_scsi_read_status(void);
 
 // king_scsi_* の戻り値
 #define	KING_SCSI_ERROR	(-1)	// 相手がいない、返事がない
+
+// king_scsi_check_dma の戻り値。KING_SCSI_ERROR は、全部来る前に、相手が送り終わった（理由は、状態を読むと分かる）
+#define	KING_SCSI_DMA_DONE	(0)
+#define	KING_SCSI_DMA_BUSY	(1)
 
 #endif	// __HUZ_KING_H__

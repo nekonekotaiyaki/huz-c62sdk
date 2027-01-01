@@ -28,6 +28,7 @@ To play or to write a game, start from [huz-c62env](https://github.com/nekonekot
 - `samples/cat/` Sample game "The Cat and the Fish" (猫と魚)
 - `samples/c62/` 3D sample game "C62"
 - `samples/save/` Save and load sample "A Cat's Stroll" (猫のおさんぽ)
+- `samples/movie/` Movie streaming from CD-ROM, with a bootable disc image
 - `tools/build.sh` Builds the SDK
 
 Comments in the source and the headers are in Japanese.
