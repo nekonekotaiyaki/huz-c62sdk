@@ -1,18 +1,21 @@
 //--------------------------------------------------------------------------------------------------
 // File		: main.c
-// Desc		: huz-mml で作った曲（.psg）を鳴らす
-//			: 曲は psg.c が割り込みで進める。ここがするのは、曲を選ぶのと、鳴っている音を画面に出すことだけ
+// Desc		: huz-mml で作った曲と効果音（.psg）を鳴らす
+//			: 進めるのは psg.c の割り込み。ここがするのは、選ぶのと、鳴っている音を画面に出すことだけ
+//			: 一覧は、build.sh が song/ と se/ のファイルから作る（data.c）
 // License	: zlib（全文は LICENSE）
 //--------------------------------------------------------------------------------------------------
 #include <huz/irq.h>
+#include "data.h"
 #include "pad.h"
 #include "psg.h"
 #include "screen.h"
 #include "text.h"
 
 #define	LINE_TITLE			(1)
-#define	LINE_SONG			(5)
-#define	LINE_TRACK			(9)
+#define	LINE_SONG			(4)
+#define	LINE_SE				(6)
+#define	LINE_TRACK			(10)
 #define	LINE_GUIDE			(24)
 #define	LEFT				(1)
 #define	WIDTH				(30)
@@ -24,26 +27,13 @@
 #define	FREQUENCY_B1		(1812)
 #define	NAME_COUNT			(12)
 
-extern const unsigned char gMinuet[];
-extern const unsigned char gTones[];
-
-typedef struct _SONG {
-	const char *name;
-	const unsigned char *data;
-} SONG;
-
 typedef struct _METER {
 	int count;
 	int frame;							// 今の音になってからのフレーム数
 	int frequency;						// 画面に出ているもの
 	int level;
+	int isLent;
 } METER;
-
-static const SONG sSongs[] = {
-	{ "メヌエット（ペツォールト）", gMinuet },
-	{ "音色を順番に", gTones },
-};
-#define	SONG_COUNT			(sizeof(sSongs) / sizeof(sSongs[0]))
 
 // 1番低いオクターブの、周波数レジスタの値
 static const short sFrequencies[NAME_COUNT] = { 3421, 3229, 3047, 2876, 2715, 2562, 2419, 2283, 2155, 2034, 1920, 1812 };
@@ -54,7 +44,7 @@ static const char *const sNames[NAME_COUNT] = {
 static METER sMeters[PSG_TRACKS];
 
 static char *AddNote(char *p, int frequency);
-static void ShowSong(int no);
+static void ShowData(int line, const char *head, const DATA *data);
 static void ShowTrack(int no, int isForced);
 
 //--------------------------------------------------------------------------------------------------
@@ -90,23 +80,23 @@ static char *AddNote(char *p, int frequency)
 	return (textAddNumber(p, octave, 1, ' '));
 }
 //--------------------------------------------------------------------------------------------------
-// ShowSong
-// Desc		: 曲の名前を出す
-// Param	: 曲の番号
+// ShowData
+// Desc		: 曲か効果音の名前を出す
+// Param	: 行
+//			: 前に付ける字
+//			: 曲か効果音
 // Return	: なし
 //--------------------------------------------------------------------------------------------------
-static void ShowSong(int no)
+static void ShowData(int line, const char *head, const DATA *data)
 {
 	char text[TEXT_SIZE];
-	char *p;
 
-	p = textAdd(text, psgIsPlaying() ? "再生　" : "停止　");
-	textAdd(p, sSongs[no].name);
-	textLine(LEFT + 1, LINE_SONG, WIDTH - 2, TEXT_NORMAL, text);
+	textAdd(textAdd(text, head), data->name);
+	textLine(LEFT + 1, line, WIDTH - 2, TEXT_NORMAL, text);
 }
 //--------------------------------------------------------------------------------------------------
 // ShowTrack
-// Desc		: 1トラックの、今の音と棒を出す。変わったときだけ描く
+// Desc		: 1トラックの、今の音と棒を出す。効果音に貸していれば、赤くする。変わったときだけ描く
 // Param	: トラック番号
 //			: 変わっていなくても描くなら 0 以外
 // Return	: なし
@@ -118,10 +108,12 @@ static void ShowTrack(int no, int isForced)
 	char *p;
 	int frequency;
 	int level;
+	int isLent;
 	int i;
 
 	meter = &sMeters[no];
 	frequency = psgFrequency(no);
+	isLent = psgIsLent(no);
 	if (meter->count != psgCount(no)) {
 		meter->count = psgCount(no);
 		meter->frame = 0;
@@ -131,11 +123,12 @@ static void ShowTrack(int no, int isForced)
 		level = 1;
 	}
 	meter->frame++;
-	if (!isForced && (frequency == meter->frequency) && (level == meter->level)) {
+	if (!isForced && (frequency == meter->frequency) && (level == meter->level) && (isLent == meter->isLent)) {
 		return;
 	}
 	meter->frequency = frequency;
 	meter->level = level;
+	meter->isLent = isLent;
 
 	p = textAddNumber(text, no, 1, ' ');
 	p = textAdd(p, "  ");
@@ -144,17 +137,18 @@ static void ShowTrack(int no, int isForced)
 	for (i = 0; i < level; i++) {
 		p = textAdd(p, "■");
 	}
-	textLine(LEFT + 1, LINE_TRACK + no * TEXT_LINE_H, WIDTH - 2, (frequency != 0) ? TEXT_TITLE : TEXT_DIM, text);
+	textLine(LEFT + 1, LINE_TRACK + no * TEXT_LINE_H, WIDTH - 2, isLent ? TEXT_WARN : ((frequency != 0) ? TEXT_TITLE : TEXT_DIM), text);
 }
 //--------------------------------------------------------------------------------------------------
 // main
-// Desc		: 曲を選んで鳴らす
+// Desc		: 曲と効果音を選んで鳴らす
 // Param	: なし
 // Return	: 0
 //--------------------------------------------------------------------------------------------------
 int main(void)
 {
 	int song;
+	int se;
 	int isPlaying;
 	int i;
 
@@ -164,16 +158,18 @@ int main(void)
 	padInit();
 	psgInit();
 
-	textLine(LEFT, LINE_TITLE, WIDTH, TEXT_TITLE, "PSG で鳴らす");
-	textWindow(LEFT, LINE_SONG - 1, WIDTH, TEXT_LINE_H + 2, TEXT_NORMAL);
+	textLine(LEFT, LINE_TITLE, WIDTH, TEXT_TITLE, "PSG で鳴らす　　　SELECT：終わる");
+	textWindow(LEFT, LINE_SONG - 1, WIDTH, TEXT_LINE_H * 2 + 2, TEXT_NORMAL);
 	textWindow(LEFT, LINE_TRACK - 1, WIDTH, PSG_TRACKS * TEXT_LINE_H + 2, TEXT_NORMAL);
-	textLine(LEFT, LINE_GUIDE, WIDTH, TEXT_DIM, "左右：曲を選ぶ　I：再生と停止");
-	textLine(LEFT, LINE_GUIDE + TEXT_LINE_H, WIDTH, TEXT_DIM, "SELECT：終わる");
+	textLine(LEFT, LINE_GUIDE, WIDTH, TEXT_DIM, "左右：曲　　　I：再生と停止");
+	textLine(LEFT, LINE_GUIDE + TEXT_LINE_H, WIDTH, TEXT_DIM, "上下：効果音　II：鳴らす");
 
 	song = 0;
-	psgPlay(sSongs[song].data);
+	se = 0;
+	psgPlay(gSongs[song].data);
 	isPlaying = psgIsPlaying();
-	ShowSong(song);
+	ShowData(LINE_SONG, "曲　　　再生　", &gSongs[song]);
+	ShowData(LINE_SE, "効果音　　　　", &gSes[se]);
 	for (i = 0; i < PSG_TRACKS; i++) {
 		ShowTrack(i, 1);
 	}
@@ -184,24 +180,37 @@ int main(void)
 		if ((padTrigger() & KPORT_PAD_SELECT) != 0) {
 			break;
 		}
+
+		// 曲
 		if ((padTrigger() & KPORT_PAD_1) != 0) {
 			if (psgIsPlaying()) {
 				psgStop();
 			}
 			else {
-				psgPlay(sSongs[song].data);
+				psgPlay(gSongs[song].data);
 			}
 		}
 		if ((padTrigger() & (KPORT_PAD_LEFT | KPORT_PAD_RIGHT)) != 0) {
-			song += ((padTrigger() & KPORT_PAD_RIGHT) != 0) ? 1 : (SONG_COUNT - 1);
-			song %= SONG_COUNT;
-			psgPlay(sSongs[song].data);
-			ShowSong(song);
+			song += ((padTrigger() & KPORT_PAD_RIGHT) != 0) ? 1 : (gSongCount - 1);
+			song %= gSongCount;
+			psgPlay(gSongs[song].data);
+			isPlaying = -1;
 		}
 		if (isPlaying != psgIsPlaying()) {		// くり返さない曲は、ひとりでに終わる
-			isPlaying = !isPlaying;
-			ShowSong(song);
+			isPlaying = psgIsPlaying();
+			ShowData(LINE_SONG, isPlaying ? "曲　　　再生　" : "曲　　　停止　", &gSongs[song]);
 		}
+
+		// 効果音。選んだときも鳴らす
+		if ((padTrigger() & (KPORT_PAD_UP | KPORT_PAD_DOWN)) != 0) {
+			se += ((padTrigger() & KPORT_PAD_DOWN) != 0) ? 1 : (gSeCount - 1);
+			se %= gSeCount;
+			ShowData(LINE_SE, "効果音　　　　", &gSes[se]);
+		}
+		if ((padTrigger() & (KPORT_PAD_UP | KPORT_PAD_DOWN | KPORT_PAD_2)) != 0) {
+			psgPlaySe(gSes[se].data);
+		}
+
 		for (i = 0; i < PSG_TRACKS; i++) {
 			ShowTrack(i, 0);
 		}
