@@ -31,8 +31,9 @@
 #define	TEXT_TOP				(2)
 
 // タイルの色1が字、色2が板、色3が枠。色0は透明
+// パレットの最初の色（0番）は、どの面も透明なところに出る。0 は黒ではなく緑なので、黒を入れておく
 static const unsigned short sColor[TEXT_COLOR_COUNT][4] = {
-	{ 0, NT_COLOR(255, 8, 8), NT_COLOR(47, 10, 8), NT_COLOR(178, 10, 7) },		// TEXT_NORMAL
+	{ NT_COLOR(0, 8, 8), NT_COLOR(255, 8, 8), NT_COLOR(47, 10, 8), NT_COLOR(178, 10, 7) },		// TEXT_NORMAL
 	{ 0, NT_COLOR(220, 4, 10), NT_COLOR(47, 10, 8), NT_COLOR(178, 10, 7) },		// TEXT_TITLE
 	{ 0, NT_COLOR(152, 9, 7), NT_COLOR(47, 10, 8), NT_COLOR(178, 10, 7) },		// TEXT_DIM
 	{ 0, NT_COLOR(44, 7, 9), NT_COLOR(216, 5, 10), NT_COLOR(245, 7, 8) },		// TEXT_SELECT

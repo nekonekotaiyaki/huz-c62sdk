@@ -63,7 +63,9 @@ void nt_read_palette(int start, unsigned short *colors, int count);
 #define	NT_PALETTE_BASE(first, second)			((((second) >> 1) << 8) | ((first) >> 1))				// パレットの番号（偶数）
 #define	NT_PRIORITY_SUP(bg, sprite, rainbow)	(((rainbow) << 8) | ((sprite) << 4) | (bg))				// 0〜7。大きいほうが手前
 #define	NT_PRIORITY_KING(bg0, bg1, bg2, bg3)	(((bg3) << 12) | ((bg2) << 8) | ((bg1) << 4) | (bg0))
-#define	NT_COLOR(y, u, v)						(((y) << 8) | ((u) << 4) | (v))							// Y は8ビット、U と V は4ビット
+#define	NT_COLOR(y, u, v)						(((y) << 8) | ((u) << 4) | (v))							// Y は8ビット、U と V は4ビット。U と V は 8 が真ん中（色なし）
+
+// パレットの 0番の色は、どの面も透明なところに出る。0 は黒ではなく緑になるので、黒なら NT_COLOR(0, 8, 8) を入れておく
 
 // NT_BLEND。面ごとに、使う係数（1〜3。0 なら、かけない）
 #define	NT_BLEND_BG(set)		((set) << 0)

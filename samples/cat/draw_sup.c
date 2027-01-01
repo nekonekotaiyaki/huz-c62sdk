@@ -181,7 +181,8 @@ static void InitKing(void)
 //--------------------------------------------------------------------------------------------------
 static void InitNt(void)
 {
-	static const unsigned short sText[] = { 0, COLOR_TEXT, COLOR_SHADOW };
+	// 最初の色（0番）は、どの面も透明なところに出る。0 は黒ではなく緑なので、黒を入れておく
+	static const unsigned short sText[] = { NT_COLOR(0, 8, 8), COLOR_TEXT, COLOR_SHADOW };
 	int i;
 
 	nt_write_palette(PALETTE_TEXT, sText, 3);
