@@ -30,6 +30,7 @@ Software Development Kit for Huz on HuC62 chipset Emulation System
 - `samples/save/` セーブとロードの見本「猫のおさんぽ」
 - `samples/movie/` CD から動画を流す見本。起動できる CD のイメージも作る
 - `samples/book/` CD からメインメモリに読み込む見本「機関車の絵本」。読んでいる間も、画面は動く
+- `samples/map/` huz-ace で作ったファイルを表示する見本「線路のある町」
 - `tools/build.sh` SDK を作る
 
 ## 作り方
