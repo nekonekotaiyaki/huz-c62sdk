@@ -36,6 +36,12 @@ array() {
 	array gTrainSsg train.ssg
 	array gSkyKcg sky.kcg
 	array gSkyMap sky.tmap
+	array gDungeonScg dungeon.scg
+	array gDungeonMap dungeon.tmap
+	array gHeroSsg hero.ssg
+	array gShadeKcg shade.kcg
+	array gShadeMap shade.tmap
+	array gTorchClut torch.clpk
 } > data.c
 
 huzcc -O2 -W3 -o ../bg.ex $SRC/*.c data.c -lhuz
