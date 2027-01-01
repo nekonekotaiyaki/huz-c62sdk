@@ -31,6 +31,7 @@ To play or to write a game, start from [huz-c62env](https://github.com/nekonekot
 - `samples/movie/` Movie streaming from CD-ROM, with a bootable disc image
 - `samples/book/` Loading from CD-ROM to main memory while the screen keeps moving, "The Locomotive Picture Book" (機関車の絵本)
 - `samples/map/` Displaying files made with huz-ace, "The Town by the Railway" (線路のある町)
+- `samples/psg/` Playing music made with huz-mml, with a small PSG driver (PSG で鳴らす)
 - `tools/build.sh` Builds the SDK
 
 Comments in the source and the headers are in Japanese.
