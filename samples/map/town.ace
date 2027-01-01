@@ -1,6 +1,6 @@
 {
 	"format": "huz-ace",
-	"version": 4,
+	"version": 5,
 	"chargens": [
 		{
 			"name": "town",
@@ -21,6 +21,16 @@
 			"h": 256,
 			"dots": "AAD4Av0A/wL6APwD/AD4Av0A/wL6APwD/AD4Av0A/wL6APwD/AD4Av0A/wL6APwDgQD7APoB/QD9Af8A/gH/AP4B+gD6Af0A/QH/AP4B/wD+AfoA+gH9AP0B/wD+Af8A/gH6APoB/QD9Af8A/gH/AP4BgQD6AP8B/gX/Af0A/QH/AP4B/wD+AfoA/wH+Bf8B/QD9Af8A/gH/AP4B+gD/Af4F/wH9AP0B/wD+Af8A/gH6AP8B/gX/Af0A/QH/AP4B/wD+AYEA+gD/Af4F/wHtAvwA/wH+Bf8B7QL8AP8B/gX/Ae0C/AD/Af4F/wHtAoEA/AD/Af4F7AH/AgAF/gD/Af4F7AH/AgAF/gD/Af4F7AH/AgAF/gD/Af4F7AH/AgAFgQD+AOcB/wIABf4A5wH/AgAF/gDnAf8CAAX+AOcB/wIABYEA/gD6Ae4E/wL9APoB7gT/Av0A+gHuBP8C/QD6Ae4E/wKBAP0A5wH/Av0A5wH/Av0A5wH/Av0A5wH/AoEA/QDmAfwA5gH8AOYB/ADmAYEA/QDjA/8A4wP/AOMD/wDjA4EA+wD+Bv4A/gb+AP4G+AD+A/wA/gb+AP4G/gD+BvgA/gP8AP4G/gD+Bv4A/gb4AP4D/AD+Bv4A/gb+AP4G+AD+A4EA/QAABv4HAgYABv4HAgYABv4HAAbyAAAG/gcCBgAG/gcCBgAG/gcABvIAEAYHBgcGAAYHBgcGAAYHBgcG8gABBgfwAoEA9AD/BvACAQAG/gAABvoA/gYCBwYA/gYCBwYA/gYBBwb+AAAG/gAABvoAAQYH8AIBAAb+AAAG+gABBgf+BgIABgf+BgIABgf+Bv4AAAb+AAAGgQD6AAAG/gcCBgAG/gcCBgAG/gcABv8A/gYAAP4G+wABBgfwAv4GAAD+BvsAAAb+BwIGAAb+BwIGAAb+BwAG/wD+BgAA/gb7AP8G/wcBBgD/Bv8HAQYA/wb/BwAG/wD+BgAA/gaBAPsAAAb+BwIGAAb+BwIGAAb+BwAG/wD+BgAA/gb7AAAG/gcCBgAG/gcCBgAG/gcABv8A/gYAAP4G+wAQBgcGBwYABgcGBwYABgcGBwb/AP4GAAD+BvsAAAb+BwIGAAb+BwIGAAb+BwAG/wD+BgAA/gaBAPoA/gb+AP4G/gD+Bv0AAAb+AAAG+QD+Bv4A/gb+AP4G/QAABv4AAAb5AP4G/gD+Bv4A/gb9AAAG/gAABvkA/gb+AP4G/gD+Bv0AAAb+AAAGgQCBAIEAxwAACYEAhQAGCQAJAAkACYEAlwAECQAJAAn4AAgJAAkACQAJAAmBAKYA/wn2AAEJAP4JAQAJ+gAKCQAJAAgACAAJAAmBAKkA+wn5AAIJAAn9CP8J+gAKCQAIAAgACAAJAAmBALkA/Qn2AAAJ/QgACfgAAAn7CAEACfwACgkACAAIAAgACAAJgQC4AAAJ/wgACfcA/wn9CP8J+gD/CfsIAAn8AAwJAAkACAAIAAgACAAJgQC5AAAJ/wgACfcA/wn9CP8J+QAACfsI/wn8AAwJAAgACAAIAAgACQAJgQC6AP0J9gAACf0IAAn5AAEJAPsIAAn6AAoJAAgACAAIAAgACYEAqgD7CfgA/wn9CAIJAAn8AAoJAAkACAAIAAgACYEApwD/CfUAAQkA/gkBAAn6AAoJAAkACAAIAAkACYEAmQAECQAJAAn4AAgJAAkACQAJAAmBAIkABgkACQAJAAmBAIUAAAmBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQCBALoA",
 			"banks": "8QXxAPEF8QD5BekA+QWBAIEAgQCBAIEAgQCBAOkA"
+		},
+		{
+			"name": "kid",
+			"plane": "sprite",
+			"colors": 16,
+			"palette": "昼",
+			"w": 256,
+			"h": 256,
+			"dots": "gQCBAPwA+wGBAIkA/wH7C/8BgQCMAAAB9wsAAYEAjQAAAf0L/wz9CwABgQCOAAAB9QsAAYEAjwAAAfQKAAGBAJAAAAH9BPoC/wGBAI8AAAH9BP4CAAH/AgEBAoEAjgAAAf4E/QIAAf8CAQECgQCNAAAB/wQBAgP6AoEAjQD/AQAE/AIAAf4CAAGBAI0A/gH7Av8BgQCKAP8B/gP/AYEAhwAAAf8CAAGBAIEAgQCFAP0B9QD9AfUA/QGBAKYAAAH9BgAB9wAAAf0GAAH3AAAB/QYAAYEAqAAAAfsGAAH5AAAB+wYAAfkAAAH7BgABgQCpAAAB/wYAB/4GAAH5AAAB/wYAB/4GAQcB+gACAQYH/gYBBwGBAKkAAAH/BgAH/gYAAfoAAAH/BgEHAf0GAAf7AAEBAv8GAAf+BgABgQCpAAAB/wYBBwL/BgAB+gACAQcC/wH+Bv4CAAH9AAAB/wL/BgAH/wb/AgABgQCrAAAB/wYAB/8CAQYB+gAAAf8CAQAB/gYCAQIB+wACAQAB/wYDBwECAYEAqQAAAfwGAAH5AAAB/wAAAf0GAAH5AAAB/AYAAYEAqAAAAf0IAAH3AAAB/AgAAfgAAAH9CAABgQCnAAAB/QgAAfgAAAH+CAAB/ggAAfoAAAH7CAABgQCoAAAB/QgAAfkAAAH+CAIBAAH+CAAB+wAAAf4IAQAB/wgAAYEAqQAAAf0IAAH6AAAB/ggAAf4AAAH+CPsAAAH/CAAB/wAAAf8IAAGBAKoAAAH9CAAB+wABAQn/CAAB/AAAAf8JAAH9AAAB/wgAAf4AAAH/CQABgQCqAAAB/QkAAfsAAAH/CQAB+wAAAf4JAAH+AAAB/wkAAf4AAAH+CQABgQCrAAAB/AkAAfwAAAH+CQAB/AD8Af4AAAH+CQAB/wD8AYEAqwD6AfsA/gHzAPwBgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQCBAKkA",
+			"banks": "/wbjAP8G4wD7BucA+waBAIEAgQCBAIEAgQCBAOcA"
 		},
 		{
 			"name": "text",
@@ -134,18 +144,18 @@
 				136,
 				136,
 				136,
-				136,
-				136,
-				136,
-				136,
-				136,
-				136,
-				136,
-				136,
-				136,
-				136,
-				136,
-				136,
+				9624,
+				55145,
+				42858,
+				19065,
+				29546,
+				61320,
+				49048,
+				23223,
+				20602,
+				63624,
+				28781,
+				45931,
 				136,
 				136,
 				136,
@@ -301,7 +311,7 @@
 				"bg",
 				"bg",
 				"sprite",
-				"",
+				"sprite",
 				"",
 				"",
 				"",
@@ -413,18 +423,18 @@
 				136,
 				136,
 				136,
-				136,
-				136,
-				136,
-				136,
-				136,
-				136,
-				136,
-				136,
-				136,
-				136,
-				136,
-				136,
+				10377,
+				46683,
+				37483,
+				18298,
+				27243,
+				50538,
+				41082,
+				20120,
+				20091,
+				52074,
+				28014,
+				40028,
 				136,
 				136,
 				136,
@@ -580,7 +590,7 @@
 				"bg",
 				"bg",
 				"sprite",
-				"",
+				"sprite",
 				"",
 				"",
 				"",
@@ -692,18 +702,18 @@
 				136,
 				136,
 				136,
-				136,
-				136,
-				136,
-				136,
-				136,
-				136,
-				136,
-				136,
-				136,
-				136,
-				136,
-				136,
+				7336,
+				23703,
+				18840,
+				10392,
+				14232,
+				26279,
+				21927,
+				12727,
+				10904,
+				27047,
+				13209,
+				19864,
 				136,
 				136,
 				136,
@@ -859,7 +869,7 @@
 				"bg",
 				"bg",
 				"sprite",
-				"",
+				"sprite",
 				"",
 				"",
 				"",
@@ -1153,127 +1163,255 @@
 	],
 	"anims": [
 		{
+			"name": "kid",
+			"palette": "昼",
+			"forms": [
+				{
+					"name": "立つ",
+					"parts": [
+						{
+							"chargen": "kid",
+							"x": 0,
+							"y": 16,
+							"w": 16,
+							"h": 16,
+							"dx": -8,
+							"dy": -16,
+							"flipX": false,
+							"flipY": false,
+							"bank": -1
+						},
+						{
+							"chargen": "kid",
+							"x": 0,
+							"y": 0,
+							"w": 16,
+							"h": 16,
+							"dx": -8,
+							"dy": -31,
+							"flipX": false,
+							"flipY": false,
+							"bank": -1
+						}
+					]
+				},
+				{
+					"name": "歩く1",
+					"parts": [
+						{
+							"chargen": "kid",
+							"x": 16,
+							"y": 16,
+							"w": 16,
+							"h": 16,
+							"dx": -8,
+							"dy": -16,
+							"flipX": false,
+							"flipY": false,
+							"bank": -1
+						},
+						{
+							"chargen": "kid",
+							"x": 0,
+							"y": 0,
+							"w": 16,
+							"h": 16,
+							"dx": -8,
+							"dy": -30,
+							"flipX": false,
+							"flipY": false,
+							"bank": -1
+						}
+					]
+				},
+				{
+					"name": "歩く2",
+					"parts": [
+						{
+							"chargen": "kid",
+							"x": 32,
+							"y": 16,
+							"w": 16,
+							"h": 16,
+							"dx": -8,
+							"dy": -16,
+							"flipX": false,
+							"flipY": false,
+							"bank": -1
+						},
+						{
+							"chargen": "kid",
+							"x": 0,
+							"y": 0,
+							"w": 16,
+							"h": 16,
+							"dx": -8,
+							"dy": -30,
+							"flipX": false,
+							"flipY": false,
+							"bank": -1
+						}
+					]
+				}
+			],
+			"motions": [
+				{
+					"name": "立つ",
+					"loop": 0,
+					"frames": [
+						{
+							"time": 60,
+							"form": 0,
+							"dx": 0,
+							"dy": 0
+						}
+					]
+				},
+				{
+					"name": "歩く",
+					"loop": 0,
+					"frames": [
+						{
+							"time": 7,
+							"form": 1,
+							"dx": 0,
+							"dy": 0
+						},
+						{
+							"time": 7,
+							"form": 0,
+							"dx": 0,
+							"dy": 0
+						},
+						{
+							"time": 7,
+							"form": 2,
+							"dx": 0,
+							"dy": 0
+						},
+						{
+							"time": 7,
+							"form": 0,
+							"dx": 0,
+							"dy": 0
+						}
+					]
+				}
+			]
+		},
+		{
 			"name": "loco",
 			"palette": "昼",
+			"forms": [
+				{
+					"name": "車輪1",
+					"parts": [
+						{
+							"chargen": "loco",
+							"x": 0,
+							"y": 0,
+							"w": 32,
+							"h": 16,
+							"dx": -16,
+							"dy": -16,
+							"flipX": false,
+							"flipY": false,
+							"bank": -1
+						}
+					]
+				},
+				{
+					"name": "車輪2",
+					"parts": [
+						{
+							"chargen": "loco",
+							"x": 32,
+							"y": 0,
+							"w": 32,
+							"h": 16,
+							"dx": -16,
+							"dy": -16,
+							"flipX": false,
+							"flipY": false,
+							"bank": -1
+						}
+					]
+				},
+				{
+					"name": "車輪3",
+					"parts": [
+						{
+							"chargen": "loco",
+							"x": 64,
+							"y": 0,
+							"w": 32,
+							"h": 16,
+							"dx": -16,
+							"dy": -16,
+							"flipX": false,
+							"flipY": false,
+							"bank": -1
+						}
+					]
+				},
+				{
+					"name": "車輪4",
+					"parts": [
+						{
+							"chargen": "loco",
+							"x": 96,
+							"y": 0,
+							"w": 32,
+							"h": 16,
+							"dx": -16,
+							"dy": -16,
+							"flipX": false,
+							"flipY": false,
+							"bank": -1
+						}
+					]
+				}
+			],
 			"motions": [
 				{
 					"name": "走る",
+					"loop": 0,
 					"frames": [
 						{
-							"time": 6,
-							"parts": [
-								{
-									"chargen": "loco",
-									"x": 48,
-									"y": 16,
-									"w": 16,
-									"h": 16,
-									"dx": -19,
-									"dy": -42,
-									"flipX": false,
-									"flipY": false,
-									"bank": -1
-								},
-								{
-									"chargen": "loco",
-									"x": 0,
-									"y": 0,
-									"w": 32,
-									"h": 16,
-									"dx": -16,
-									"dy": -16,
-									"flipX": false,
-									"flipY": false,
-									"bank": -1
-								}
-							]
+							"time": 4,
+							"form": 0,
+							"dx": 0,
+							"dy": 0
 						},
 						{
-							"time": 6,
-							"parts": [
-								{
-									"chargen": "loco",
-									"x": 32,
-									"y": 16,
-									"w": 16,
-									"h": 16,
-									"dx": -14,
-									"dy": -38,
-									"flipX": false,
-									"flipY": false,
-									"bank": -1
-								},
-								{
-									"chargen": "loco",
-									"x": 32,
-									"y": 0,
-									"w": 32,
-									"h": 16,
-									"dx": -16,
-									"dy": -16,
-									"flipX": false,
-									"flipY": false,
-									"bank": -1
-								}
-							]
+							"time": 4,
+							"form": 1,
+							"dx": 0,
+							"dy": 0
 						},
 						{
-							"time": 6,
-							"parts": [
-								{
-									"chargen": "loco",
-									"x": 16,
-									"y": 16,
-									"w": 16,
-									"h": 16,
-									"dx": -9,
-									"dy": -34,
-									"flipX": false,
-									"flipY": false,
-									"bank": -1
-								},
-								{
-									"chargen": "loco",
-									"x": 64,
-									"y": 0,
-									"w": 32,
-									"h": 16,
-									"dx": -16,
-									"dy": -16,
-									"flipX": false,
-									"flipY": false,
-									"bank": -1
-								}
-							]
+							"time": 4,
+							"form": 2,
+							"dx": 0,
+							"dy": 0
 						},
 						{
-							"time": 6,
-							"parts": [
-								{
-									"chargen": "loco",
-									"x": 0,
-									"y": 16,
-									"w": 16,
-									"h": 16,
-									"dx": -4,
-									"dy": -30,
-									"flipX": false,
-									"flipY": false,
-									"bank": -1
-								},
-								{
-									"chargen": "loco",
-									"x": 96,
-									"y": 0,
-									"w": 32,
-									"h": 16,
-									"dx": -16,
-									"dy": -16,
-									"flipX": false,
-									"flipY": false,
-									"bank": -1
-								}
-							]
+							"time": 4,
+							"form": 3,
+							"dx": 0,
+							"dy": 0
+						}
+					]
+				},
+				{
+					"name": "止まる",
+					"loop": 0,
+					"frames": [
+						{
+							"time": 60,
+							"form": 0,
+							"dx": 0,
+							"dy": 0
 						}
 					]
 				}
@@ -1293,8 +1431,8 @@
 				{
 					"palette": "昼",
 					"from": 80,
-					"count": 16,
-					"to": 256
+					"count": 32,
+					"to": 336
 				},
 				{
 					"palette": "夕",
@@ -1305,8 +1443,8 @@
 				{
 					"palette": "夕",
 					"from": 80,
-					"count": 16,
-					"to": 256
+					"count": 32,
+					"to": 336
 				},
 				{
 					"palette": "夜",
@@ -1317,8 +1455,8 @@
 				{
 					"palette": "夜",
 					"from": 80,
-					"count": 16,
-					"to": 256
+					"count": 32,
+					"to": 336
 				},
 				{
 					"palette": "字",
@@ -1342,7 +1480,7 @@
 			"chargen": "text",
 			"w": 32,
 			"h": 32,
-			"cells": "sQAGLQAhACQAJf4ABjcAKQA0ACj+AAwoADUAOgANACEAIwAlgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEAgQDuAAopEBoANAApAC0AJfwADjIQNRAuEBoAMwA0AC8AMPwADDMQJRAsEBoAJQAuACSBALYA"
+			"cells": "sQAGLQAhACQAJf4ABjcAKQA0ACj+AAwoADUAOgANACEAIwAlgQCBAIEAgQCBAIEAgQCBAIEAgQCBAIEA7gAOMBAhECQQGgA3ACEALAArkAAKKRAaADQAKQAtACX8ABAyEDUQLhAaADQAMgAhACkALvwADDMQJRAsEBoAJQAuACSBALgA"
 		}
 	]
 }
