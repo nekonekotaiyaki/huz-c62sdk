@@ -9,11 +9,10 @@
 #include "file.h"
 
 // 見出し（16bit ずつ数えた場所）
-#define	HEAD_WIDTH			(2)				// 絵ならドット数、.tmap ならマスの数、.clpk なら本数
+#define	HEAD_WIDTH			(2)				// 絵ならドット数、.tmap ならマスの数
 #define	HEAD_HEIGHT			(3)
 #define	HEAD_BYTES_LOW		(4)				// .ssg、.scg、.kcg の、中身のバイト数
 #define	HEAD_BYTES_HIGH		(5)
-#define	HEAD_WORDS			(8)				// ここから中身
 
 // .clpk の目次。1本ごとに2つ
 #define	CLUT_START			(0)				// 送り先の番号
@@ -52,7 +51,7 @@ static void MakeLine(const unsigned short *file, int y, int tile, unsigned short
 	int x;
 
 	width = file[HEAD_WIDTH];
-	cell = file + HEAD_WORDS + y * width;
+	cell = file + FILE_HEAD_WORDS + y * width;
 	for (x = 0; x < width; x++) {
 		line[x] = cell[x] + tile;
 	}
@@ -67,7 +66,7 @@ static void MakeLine(const unsigned short *file, int y, int tile, unsigned short
 //--------------------------------------------------------------------------------------------------
 void filePictureToSup(const unsigned short *file, int chip, int address)
 {
-	sup_write_vram(chip, address, file + HEAD_WORDS, PictureWords(file));
+	sup_write_vram(chip, address, file + FILE_HEAD_WORDS, PictureWords(file));
 }
 //--------------------------------------------------------------------------------------------------
 // filePictureToKing
@@ -78,7 +77,7 @@ void filePictureToSup(const unsigned short *file, int chip, int address)
 //--------------------------------------------------------------------------------------------------
 void filePictureToKing(const unsigned short *file, int address)
 {
-	king_write_kram(KING_KRAM_ADDRESS(0, address, 1), file + HEAD_WORDS, PictureWords(file));
+	king_write_kram(KING_KRAM_ADDRESS(0, address, 1), file + FILE_HEAD_WORDS, PictureWords(file));
 }
 //--------------------------------------------------------------------------------------------------
 // fileMapToSup
@@ -131,8 +130,8 @@ void fileClut(const unsigned short *file, int no)
 	int i;
 
 	// 色は、目次のあとに、目次の順に続いている
-	entry = file + HEAD_WORDS;
-	colors = entry + file[HEAD_WIDTH] * CLUT_ENTRY;
+	entry = file + FILE_HEAD_WORDS;
+	colors = entry + file[FILE_HEAD_COUNT] * CLUT_ENTRY;
 	for (i = 0; i < no; i++) {
 		colors += entry[CLUT_COUNT];
 		entry += CLUT_ENTRY;

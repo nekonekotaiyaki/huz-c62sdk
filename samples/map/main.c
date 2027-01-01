@@ -1,22 +1,24 @@
 //--------------------------------------------------------------------------------------------------
 // File		: main.c
 // Desc		: huz-ace で作ったファイルを、そのまま表示する
-//			: 奥から、HuC6270 の BG（町）、スプライト（機関車）、KING の BG0（字。4色）
+//			: 奥から、HuC6270 の BG（町）、スプライト（機関車と人）、KING の BG0（字。4色）
 // License	: zlib（全文は LICENSE）
 //--------------------------------------------------------------------------------------------------
 #include <huz/irq.h>
 #include <huz/king.h>
 #include <huz/nt.h>
 #include <huz/sup.h>
+#include "anime.h"
 #include "file.h"
 #include "pad.h"
+#include "sprite.h"
 
 // パレットの分け方。huz-ace の「シーン」の送り先と合わせる
 #define	PALETTE_TOWN		(0)
 #define	PALETTE_TEXT		(128)
 #define	PALETTE_SPRITE		(256)
 
-// シーンの中の並び。時刻ごとに、町と機関車の2本。最後に、字
+// シーンの中の並び。時刻ごとに、町とスプライトの2本。最後に、字
 #define	CLUT_TIME			(2)
 #define	TIME_COUNT			(3)				// 昼、夕、夜
 #define	CLUT_TEXT			(CLUT_TIME * TIME_COUNT)
@@ -26,6 +28,7 @@
 #define	VRAM_SAT			(0x0800)
 #define	VRAM_TOWN			(0x1000)
 #define	VRAM_LOCO			(0x4000)
+#define	VRAM_KID			(0x5000)
 #define	VRAM_TILE(address)	((address) >> 4)
 
 // KRAM（ワード）
@@ -33,30 +36,27 @@
 #define	KRAM_TEXT			(0x0800)
 #define	KRAM_UNIT(address)	((address) >> 10)	// BAT と CG のレジスタは、1024 ワード単位
 
-// スプライト
-#define	SPRITE_MAX			(64)
-#define	SPRITE_WORDS		(4)
-#define	SPRITE_X			(32)			// 画面の左上の座標
-#define	SPRITE_Y			(64)
-#define	SPRITE_32X16		(0x0100)
-#define	SPRITE_FRONT		(0x0080)		// BG より手前
-#define	PATTERN_WORDS		(64)			// 16x16 の絵のワード数
+#define	SAT_WORDS			(256)			// 64枚 × 4
+#define	WORLD_WIDTH			(512)			// 町の幅。端まで行くと、つながっている
+#define	SCREEN_WIDTH		(256)
 
-// loco.ssg の中の、絵の場所（16x16 の番号）。上の段が機関車、下の段が煙
-#define	LOCO_PATTERN(no)	((no) * 16)
-#define	SMOKE_PATTERN(no)	(((no) >> 1) * 16 + 2 + ((no) & 1))
-
-#define	LOCO_X				(96)
-#define	LOCO_Y				(138)
-#define	LOCO_FRAMES			(4)
-#define	LOCO_TIME			(2)				// 車輪の1コマのフレーム数、2の何乗か
+// 機関車。煙だけは、フォームではなく、1枚ずつ置く（だんだん流れていくので）
+#define	LOCO_RUN			(0)				// loco.anm の動きの番号
+#define	LOCO_STOP			(1)
+#define	LOCO_Y				(154)
 #define	LOCO_SPEED			(1)				// 1フレームに進むドット数
+#define	SMOKE_PATTERN(no)	((((no) >> 1) * 16 + 2 + ((no) & 1)) * 2)	// loco.ssg の、2段目の左から4つ
+#define	SMOKE_PALETTE		(5)
 #define	SMOKE_COUNT			(4)
 #define	SMOKE_TIME			(4)				// 煙が、次の大きさになるまでのフレーム数、2の何乗か
 #define	SMOKE_LIFE			(SMOKE_COUNT << SMOKE_TIME)
 
-static unsigned short sSat[SPRITE_MAX][SPRITE_WORDS];
-static int sSpriteCount;
+// 人
+#define	KID_STAND			(0)				// kid.anm の動きの番号
+#define	KID_WALK			(1)
+#define	KID_Y				(110)
+#define	KID_SPEED			(1)
+
 static volatile int sVblank;								// 帰線期間が来た回数
 
 // KING の BG0 が、8ドットを出す間に KRAM を読む順番。4色なので、絵は1ワードで済む
@@ -72,8 +72,8 @@ static void InitSup(void);
 static void InitKing(void);
 static void InitNt(void);
 static void SetTime(int time);
-static void AddSprite(int x, int y, int pattern, int attribute);
-static void DrawLoco(int frame);
+static int ToScreen(int x, int camera);
+static void DrawLoco(const ANIME *anime, int x, int frame);
 static void WaitVblank(void);
 
 //--------------------------------------------------------------------------------------------------
@@ -92,7 +92,7 @@ static void interrupt OnVblank(void)
 }
 //--------------------------------------------------------------------------------------------------
 // InitSup
-// Desc		: HuC6270 を決めて、町と機関車を送る。#0 だけを使う
+// Desc		: HuC6270 を決めて、町とスプライトの絵を送る。#0 だけを使う
 //			: 画面の形の値は、HuC6261 のマニュアルの 2.9（256ドット、5MHz）
 // Param	: なし
 // Return	: なし
@@ -116,8 +116,9 @@ static void InitSup(void)
 	}
 	filePictureToSup(gTownScg, 0, VRAM_TOWN);
 	filePictureToSup(gLocoSsg, 0, VRAM_LOCO);
+	filePictureToSup(gKidSsg, 0, VRAM_KID);
 	fileMapToSup(gTownMap, 0, VRAM_BAT, VRAM_TILE(VRAM_TOWN));
-	sup_fill_vram(0, VRAM_SAT, 0, SPRITE_MAX * SPRITE_WORDS);
+	sup_fill_vram(0, VRAM_SAT, 0, SAT_WORDS);
 
 	// スプライトの表は、毎フレーム、自動で読ませる
 	sup_write_reg(0, SUP_DMA_CONTROL, SUP_DMA_SPRITE_REPEAT);
@@ -190,32 +191,25 @@ static void SetTime(int time)
 	}
 }
 //--------------------------------------------------------------------------------------------------
-// AddSprite
-// Desc		: スプライトを、表に足す
-// Param	: X
-//			: Y
-//			: loco.ssg の中の番号
-//			: SPRITE_*
-// Return	: なし
+// ToScreen
+// Desc		: 町の中の場所を、画面の場所にする。町はつながっているので、近いほうの回り方で数える
+// Param	: 町の中の X
+//			: 画面の左端の、町の中の X
+// Return	: 画面の X（-128〜383）
 //--------------------------------------------------------------------------------------------------
-static void AddSprite(int x, int y, int pattern, int attribute)
+static int ToScreen(int x, int camera)
 {
-	unsigned short *sprite;
-
-	sprite = sSat[sSpriteCount];
-	sprite[0] = y + SPRITE_Y;
-	sprite[1] = x + SPRITE_X;
-	sprite[2] = (VRAM_LOCO + pattern * PATTERN_WORDS) >> 5;
-	sprite[3] = attribute | SPRITE_FRONT;
-	sSpriteCount++;
+	return (((x - camera + WORLD_WIDTH / 4) & (WORLD_WIDTH - 1)) - WORLD_WIDTH / 4);
 }
 //--------------------------------------------------------------------------------------------------
 // DrawLoco
-// Desc		: 機関車と煙を、表に足す。煙は、だんだん大きくなりながら、後ろへ流れる
-// Param	: 走ったフレーム数
+// Desc		: 機関車と煙を置く。煙は、だんだん大きくなりながら、後ろへ流れる
+// Param	: 機関車の動き
+//			: 画面の X
+//			: 走ったフレーム数
 // Return	: なし
 //--------------------------------------------------------------------------------------------------
-static void DrawLoco(int frame)
+static void DrawLoco(const ANIME *anime, int x, int frame)
 {
 	int age;
 	int i;
@@ -223,10 +217,10 @@ static void DrawLoco(int frame)
 	for (i = 0; i < SMOKE_COUNT; i++) {
 		age = (frame + (i << SMOKE_TIME)) % SMOKE_LIFE;
 		if (frame >= age) {
-			AddSprite(LOCO_X + 14 - age, LOCO_Y - 14 - (age >> 2), SMOKE_PATTERN(age >> SMOKE_TIME), 0);
+			spriteAdd(x - 2 - age, LOCO_Y - 30 - (age >> 2), SPRITE_PATTERN(VRAM_LOCO) + SMOKE_PATTERN(age >> SMOKE_TIME), SMOKE_PALETTE);
 		}
 	}
-	AddSprite(LOCO_X, LOCO_Y, LOCO_PATTERN((frame >> LOCO_TIME) % LOCO_FRAMES), SPRITE_32X16);
+	spriteForm(gLocoFrm, animeForm(anime), x + animeX(anime), LOCO_Y + animeY(anime), SPRITE_PATTERN(VRAM_LOCO), 0);
 }
 //--------------------------------------------------------------------------------------------------
 // WaitVblank
@@ -245,21 +239,29 @@ static void WaitVblank(void)
 }
 //--------------------------------------------------------------------------------------------------
 // main
-// Desc		: 入り口。I で時刻を変える。RUN で止まる、走る。SELECT で終わる
+// Desc		: 入り口。左右で歩く。I で時刻を変える。RUN で、機関車が止まる、走る。SELECT で終わる
 // Param	: なし
 // Return	: なし
 //--------------------------------------------------------------------------------------------------
 void main(void)
 {
-	int frame;
+	ANIME loco;
+	ANIME kid;
+	int locoFrame;
+	int kidX;
+	int camera;
 	int time;
 	int isRunning;
-	int i;
+	int isLeft;
 
 	sVblank = 0;
-	frame = 0;
+	locoFrame = 0;
+	kidX = SCREEN_WIDTH / 2;
 	time = 0;
 	isRunning = 1;
+	isLeft = 0;
+	animeStart(&loco, gLocoAnm, LOCO_RUN);
+	animeStart(&kid, gKidAnm, KID_STAND);
 
 	nt_write_reg(NT_CONTROL, 0);			// 準備ができるまで、何も出さない
 	InitSup();
@@ -276,25 +278,40 @@ void main(void)
 	nt_write_reg(NT_CONTROL, NT_LINE_263 | NT_DOT_5MHZ | NT_SHOW_BG | NT_SHOW_SPRITE | NT_SHOW_KING0);
 
 	while ((padTrigger() & KPORT_PAD_SELECT) == 0) {
-		sSpriteCount = 0;
-		DrawLoco(frame);
-		for (i = sSpriteCount; i < SPRITE_MAX; i++) {
-			sSat[i][0] = 0;					// 使わなかったところは、画面の外（Y が 0）に置く
+		// 人。歩いている間だけ、歩く動きにする。左向きの絵はないので、フォームごと裏返す
+		if ((padNow() & (KPORT_PAD_LEFT | KPORT_PAD_RIGHT)) != 0) {
+			isLeft = ((padNow() & KPORT_PAD_LEFT) != 0);
+			kidX = (kidX + (isLeft ? -KID_SPEED : KID_SPEED)) & (WORLD_WIDTH - 1);
+			animeChange(&kid, KID_WALK);
 		}
+		else {
+			animeChange(&kid, KID_STAND);
+		}
+		animeUpdate(&kid);
+
+		// 機関車
+		if ((padTrigger() & KPORT_PAD_RUN) != 0) {
+			isRunning = !isRunning;
+			animeChange(&loco, isRunning ? LOCO_RUN : LOCO_STOP);
+		}
+		locoFrame += isRunning;
+		animeUpdate(&loco);
+
+		// 人が、いつも画面の真ん中に来るように、町のほうを動かす
+		camera = kidX - SCREEN_WIDTH / 2;
+		spriteBegin();
+		spriteForm(gKidFrm, animeForm(&kid), SCREEN_WIDTH / 2 + animeX(&kid), KID_Y + animeY(&kid), SPRITE_PATTERN(VRAM_KID), isLeft);
+		DrawLoco(&loco, ToScreen(locoFrame * LOCO_SPEED, camera), locoFrame);
 
 		// ここから、画面に触る。帰線期間の中で済ませる
 		WaitVblank();
-		sup_write_reg(0, SUP_SCROLL_X, frame * LOCO_SPEED);
-		sup_write_vram(0, VRAM_SAT, sSat[0], SPRITE_MAX * SPRITE_WORDS);
+		sup_write_reg(0, SUP_SCROLL_X, camera & (WORLD_WIDTH - 1));
+		spriteSend(0, VRAM_SAT);
 		padUpdate();
 		if ((padTrigger() & KPORT_PAD_1) != 0) {
 			time = (time + 1) % TIME_COUNT;
 			SetTime(time);
 		}
-		if ((padTrigger() & KPORT_PAD_RUN) != 0) {
-			isRunning = !isRunning;
-		}
-		frame += isRunning;
 	}
 
 	irq_disable();

@@ -27,9 +27,14 @@ array() {
 	array gTownMap town.tmap
 	array gTownClut town.clpk
 	array gLocoSsg loco.ssg
+	array gLocoFrm loco.frm
+	array gLocoAnm loco.anm
+	array gKidSsg kid.ssg
+	array gKidFrm kid.frm
+	array gKidAnm kid.anm
 	array gTextKcg text.kcg
 	array gTextMap text.tmap
 } > data.c
 
-huzcc -O2 -W3 -o ../map.ex $SRC/main.c $SRC/file.c $SRC/pad.c data.c -lhuz
+huzcc -O2 -W3 -o ../map.ex $SRC/main.c $SRC/anime.c $SRC/file.c $SRC/pad.c $SRC/sprite.c data.c -lhuz
 echo "build/samples/map.ex"
