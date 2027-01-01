@@ -13,5 +13,6 @@
 // マイクロプログラム。8ドットを出す間に、2つのバンクから8回ずつ、何を読むか
 #define	PLANE_PROGRAM		(16)
 void planeProgram(const unsigned short *program);
+void planeProgramRotate(void);			// BG0 を、タイルの回転面にする
 
 #endif	// __BG_PLANE_H__

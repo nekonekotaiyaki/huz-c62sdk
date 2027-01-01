@@ -30,6 +30,12 @@ array() {
 	array gPoleMap pole.tmap
 	array gBoardKcg board.kcg
 	array gBoardClut board.clpk
+	array gRoadKcg road.kcg
+	array gRoadMap road.tmap
+	array gRoadClut road.clpk
+	array gTrainSsg train.ssg
+	array gSkyKcg sky.kcg
+	array gSkyMap sky.tmap
 } > data.c
 
 huzcc -O2 -W3 -o ../bg.ex $SRC/*.c data.c -lhuz

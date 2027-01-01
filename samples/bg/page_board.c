@@ -75,7 +75,6 @@
 #define	SPRITE_LEFT			(32)				// 画面の左上の、スプライトの座標
 #define	SPRITE_TOP			(64)
 #define	SPRITE_32X32		(0x1100)
-#define	SPRITE_FRONT		(0x0080)
 
 static unsigned char sWalls[MAP_SIZE][MAP_SIZE];
 static unsigned char sCells[CELL_COUNT][CELL_COUNT];	// 掘ったか。あとで、入口からの遠さ
@@ -471,7 +470,7 @@ static void ShowBall(int x, int y, int scale)
 	sprite[0] = ((x < 0) || (x > 511) || (y < 0) || (y > 511)) ? 0 : y;
 	sprite[1] = ((x < 0) || (x > 511)) ? 0 : x;
 	sprite[2] = SCREEN_VRAM_SPRITE >> 5;
-	sprite[3] = SPRITE_FRONT | SPRITE_32X32;
+	sprite[3] = SPRITE_32X32 | SCREEN_SPRITE_PALETTE;			// SPBG を立てないので、字より奥
 	sup_write_vram(0, SCREEN_VRAM_SAT, sprite, 4);
 }
 //--------------------------------------------------------------------------------------------------
@@ -530,17 +529,6 @@ static void ShowBoard(int angle, int scale)
 //--------------------------------------------------------------------------------------------------
 void boardInit(void)
 {
-	// 1ドットごとに、タイルの番号と絵を1回ずつ読む。バンクを2つとも使い切るので、ほかの面は出せない
-	static const unsigned short program[PLANE_PROGRAM] = {
-		KING_BG_READ_BAT(0) | KING_BG_READ_ROTATE, KING_BG_READ_BAT(0) | KING_BG_READ_ROTATE,
-		KING_BG_READ_BAT(0) | KING_BG_READ_ROTATE, KING_BG_READ_BAT(0) | KING_BG_READ_ROTATE,
-		KING_BG_READ_BAT(0) | KING_BG_READ_ROTATE, KING_BG_READ_BAT(0) | KING_BG_READ_ROTATE,
-		KING_BG_READ_BAT(0) | KING_BG_READ_ROTATE, KING_BG_READ_BAT(0) | KING_BG_READ_ROTATE,
-		KING_BG_READ_BLOCK(0, 0) | KING_BG_READ_ROTATE, KING_BG_READ_BLOCK(0, 0) | KING_BG_READ_ROTATE,
-		KING_BG_READ_BLOCK(0, 0) | KING_BG_READ_ROTATE, KING_BG_READ_BLOCK(0, 0) | KING_BG_READ_ROTATE,
-		KING_BG_READ_BLOCK(0, 0) | KING_BG_READ_ROTATE, KING_BG_READ_BLOCK(0, 0) | KING_BG_READ_ROTATE,
-		KING_BG_READ_BLOCK(0, 0) | KING_BG_READ_ROTATE, KING_BG_READ_BLOCK(0, 0) | KING_BG_READ_ROTATE,
-	};
 	unsigned short table[TABLE_SIZE * TABLE_SIZE];
 	int i;
 
@@ -552,7 +540,7 @@ void boardInit(void)
 	fileClut(gBoardClut, 0);
 	fileClut(gBoardClut, 1);
 
-	planeProgram(program);
+	planeProgramRotate();
 	king_write_reg(KING_BG_MODE, KING_BG_PLANE(0, KING_BG_BLOCK_16COLOR));
 	king_write_reg(KING_BG_PRIORITY, KING_BG_ORDER(0, 1) | KING_BG_ROTATE);
 	king_write_reg(KING_BG_WRAP, 1);							// 板の外には、副画面を敷き詰める
@@ -568,7 +556,7 @@ void boardInit(void)
 	sScale = SCALE_START;
 	sDrawnRadius = -1;
 	NewMaze();
-	screenSetPlanes(NT_SHOW_KING0 | NT_SHOW_SPRITE);
+	screenSetPlanes(NT_SHOW_KING0);
 }
 //--------------------------------------------------------------------------------------------------
 // boardUpdate

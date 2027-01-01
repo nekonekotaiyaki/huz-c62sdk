@@ -23,3 +23,25 @@ void planeProgram(const unsigned short *program)
 	}
 	king_write_reg(KING_BG_PROGRAM_CONTROL, KING_BG_PROGRAM_RUN);
 }
+//--------------------------------------------------------------------------------------------------
+// planeProgramRotate
+// Desc		: BG0 を、タイルの回転面にするマイクロプログラム。BAT はバンク0、CG はバンク1 に置くこと
+// Param	: なし
+// Return	: なし
+//--------------------------------------------------------------------------------------------------
+void planeProgramRotate(void)
+{
+	// 1ドットごとに、タイルの番号と絵を1回ずつ読む。バンクを2つとも使い切るので、ほかの面は出せない
+	static const unsigned short program[PLANE_PROGRAM] = {
+		KING_BG_READ_BAT(0) | KING_BG_READ_ROTATE, KING_BG_READ_BAT(0) | KING_BG_READ_ROTATE,
+		KING_BG_READ_BAT(0) | KING_BG_READ_ROTATE, KING_BG_READ_BAT(0) | KING_BG_READ_ROTATE,
+		KING_BG_READ_BAT(0) | KING_BG_READ_ROTATE, KING_BG_READ_BAT(0) | KING_BG_READ_ROTATE,
+		KING_BG_READ_BAT(0) | KING_BG_READ_ROTATE, KING_BG_READ_BAT(0) | KING_BG_READ_ROTATE,
+		KING_BG_READ_BLOCK(0, 0) | KING_BG_READ_ROTATE, KING_BG_READ_BLOCK(0, 0) | KING_BG_READ_ROTATE,
+		KING_BG_READ_BLOCK(0, 0) | KING_BG_READ_ROTATE, KING_BG_READ_BLOCK(0, 0) | KING_BG_READ_ROTATE,
+		KING_BG_READ_BLOCK(0, 0) | KING_BG_READ_ROTATE, KING_BG_READ_BLOCK(0, 0) | KING_BG_READ_ROTATE,
+		KING_BG_READ_BLOCK(0, 0) | KING_BG_READ_ROTATE, KING_BG_READ_BLOCK(0, 0) | KING_BG_READ_ROTATE,
+	};
+
+	planeProgram(program);
+}

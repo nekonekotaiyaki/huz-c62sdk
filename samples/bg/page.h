@@ -22,4 +22,8 @@ void seaUpdate(void);
 void boardInit(void);
 void boardUpdate(void);
 
+// page_road.c
+void roadInit(void);
+void roadUpdate(void);
+
 #endif	// __BG_PAGE_H__

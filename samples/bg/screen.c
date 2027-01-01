@@ -11,7 +11,8 @@
 #include "raster.h"
 #include "text.h"
 
-#define	SHOW				(NT_LINE_263 | NT_DOT_5MHZ)
+#define	SHOW				(NT_LINE_263 | NT_DOT_5MHZ | NT_SHOW_BG)		// スプライトも、BG の扱いで出る
+#define	SUP_SHOW			(SUP_STEP_1 | SUP_SHOW_SPRITE | SUP_IRQ_VBLANK)
 #define	SAT_WORDS			(256)
 
 static volatile int sVblank;			// 帰線期間が来た回数
@@ -88,7 +89,7 @@ void screenInit(void)
 	king_write_reg(KING_BG_MODE, 0);
 	king_write_reg(KING_BG_PRIORITY, 0);
 
-	nt_write_reg(NT_PALETTE_BASE0, NT_PALETTE_BASE(SCREEN_PALETTE_TEXT, SCREEN_PALETTE_SPRITE));
+	nt_write_reg(NT_PALETTE_BASE0, NT_PALETTE_BASE(SCREEN_PALETTE_TEXT, SCREEN_PALETTE_TEXT));
 	nt_write_reg(NT_PALETTE_BASE1, NT_PALETTE_BASE(SCREEN_PALETTE_KING, SCREEN_PALETTE_KING1));
 	nt_write_reg(NT_PRIORITY0, NT_PRIORITY_SUP(6, 7, 1));
 	nt_write_reg(NT_PRIORITY1, NT_PRIORITY_KING(2, 3, 4, 5));
@@ -99,7 +100,7 @@ void screenInit(void)
 	irq_set_handler(IRQ_LEVEL_SUP0, OnVblank);
 	irq_set_level(IRQ_LEVEL_MIN);
 	irq_write_reg(IRQ_MASK, irq_read_reg(IRQ_MASK) & ~IRQ_SUP0);
-	sup_write_reg(0, SUP_CONTROL, SUP_STEP_1 | SUP_SHOW_BG | SUP_SHOW_SPRITE | SUP_IRQ_VBLANK);
+	sup_write_reg(0, SUP_CONTROL, SUP_SHOW);
 	// 何もしない1画面で、どれだけ数えられるかを、先に測っておく
 	screenWait();
 	screenWait();
@@ -135,7 +136,8 @@ void screenWait(void)
 }
 //--------------------------------------------------------------------------------------------------
 // Show
-// Desc		: 面の出し入れを書く。線ごとの書き換えも HuC6261 に書くので、間に入られないようにする
+// Desc		: 面の出し入れを書く。字だけを消すときは、HuC6270 の中で BG を止める。HuC6261 で消すと、スプライトも消える
+//			: 線ごとの書き換えも HuC6261 に書くので、間に入られないようにする
 // Param	: なし
 // Return	: なし
 //--------------------------------------------------------------------------------------------------
@@ -144,7 +146,8 @@ static void Show(void)
 	unsigned int psw;
 
 	psw = irq_disable();
-	nt_write_reg(NT_CONTROL, SHOW | sPlanes | (sIsText ? NT_SHOW_BG : 0));
+	nt_write_reg(NT_CONTROL, SHOW | sPlanes);
+	sup_write_reg(0, SUP_CONTROL, SUP_SHOW | (sIsText ? SUP_SHOW_BG : 0));
 	irq_restore(psw);
 }
 //--------------------------------------------------------------------------------------------------

@@ -19,6 +19,12 @@ extern const unsigned short gPoleKcg[];
 extern const unsigned short gPoleMap[];
 extern const unsigned short gBoardKcg[];
 extern const unsigned short gBoardClut[];
+extern const unsigned short gRoadKcg[];
+extern const unsigned short gRoadMap[];
+extern const unsigned short gRoadClut[];
+extern const unsigned short gTrainSsg[];
+extern const unsigned short gSkyKcg[];
+extern const unsigned short gSkyMap[];
 
 void filePictureToSup(const unsigned short *file, int chip, int address);
 void filePictureToKing(const unsigned short *file, int address);
