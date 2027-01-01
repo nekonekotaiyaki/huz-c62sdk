@@ -16,7 +16,8 @@
 #define	STATUS_INTERVAL		(30)		// 様子を書き直す間隔（フレーム）
 
 static const PAGE sPages[] = {
-	{ "ラスター多重スクロール", "左右：速さ　上下：波　III：元の絵", seaInit, seaUpdate },
+	{ "ラスター多重スクロール", "左右 速さ  上下 波  III 種明かし  IV 電柱", seaInit, seaUpdate },
+	{ "迷路板（回転と拡大）", "左右 回す  上下 拡大  III 次の迷路", boardInit, boardUpdate },
 };
 #define	PAGE_COUNT			(sizeof(sPages) / sizeof(sPages[0]))
 
@@ -35,6 +36,8 @@ static void OpenPage(int no)
 	char *p;
 
 	rasterExit();
+	screenSetPlanes(0);
+	screenClearSprites();
 	textClear(0, 0, TEXT_W, TEXT_H);
 	rasterInit();
 	sPages[no].init();

@@ -1,7 +1,8 @@
 //--------------------------------------------------------------------------------------------------
 // File		: page_sea.c
 // Desc		: 1ページ目。ラスター多重スクロール
-//			: 使うのは、KING の BG0 の1枚だけ。横の帯に切って、別々の速さで流す
+//			: 景色は、KING の BG0 の1枚だけ。横の帯に切って、別々の速さで流す
+//			: 電柱は、景色の全部の帯に重なるので、別の面（BG1）にする
 //			: 水面の絵はない。上の景色を、下から上へ読んで、暗い色にして、波の分だけ横にずらす
 // License	: zlib（全文は LICENSE）
 //--------------------------------------------------------------------------------------------------
@@ -10,13 +11,16 @@
 #include "file.h"
 #include "pad.h"
 #include "page.h"
+#include "plane.h"
 #include "raster.h"
 #include "screen.h"
+#include "sine.h"
 
 // KRAM（ワード）
 #define	KRAM_BAT			(0x0000)
 #define	KRAM_CG				(0x0800)
-#define	KRAM_UNIT(address)	((address) >> 10)	// BAT と CG のレジスタは、1024 ワード単位
+#define	KRAM_POLE_BAT		(0x8800)
+#define	KRAM_POLE_CG		(0x8C00)
 
 #define	PALETTE_WATER		(SCREEN_PALETTE_KING + 128)		// 水面の色。並びは、景色と同じ
 
@@ -38,20 +42,14 @@ typedef struct _BAND {
 static const BAND sBands[] = { { 0, 52 }, { 40, 0 }, { 88, 20 }, { 104, 64 }, { 128, 144 }, { 144, 288 }, { RAIL_MAP_Y, 1024 } };
 #define	BAND_COUNT			(sizeof(sBands) / sizeof(sBands[0]))
 #define	BAND_RAIL			(BAND_COUNT - 1)
-
-// sin を 127 倍したもの。1周が 64
-static const signed char sSin[] = {
-	0, 12, 25, 37, 49, 60, 71, 81, 90, 98, 106, 112, 117, 122, 125, 126,
-	127, 126, 125, 122, 117, 112, 106, 98, 90, 81, 71, 60, 49, 37, 25, 12,
-	0, -12, -25, -37, -49, -60, -71, -81, -90, -98, -106, -112, -117, -122, -125, -126,
-	-127, -126, -125, -122, -117, -112, -106, -98, -90, -81, -71, -60, -49, -37, -25, -12,
-};
+#define	SPEED_POLE			(2560)			// 電柱は、線路よりも手前
 
 static int sScroll;					// 線路が進んだ量（/256 ドット）
 static int sSpeed;
 static int sWave;
 static int sFrame;
 static int sIsPlain;				// 0 以外なら、元の絵をそのまま見せる
+static int sIsPole;
 
 static int BandX(int band);
 static int FindBand(int y);
@@ -83,35 +81,40 @@ static int FindBand(int y)
 }
 //--------------------------------------------------------------------------------------------------
 // seaInit
-// Desc		: 絵を送って、BG0 を 512 × 256 の 16色のタイルにする
+// Desc		: 絵を送って、BG0 を 512 × 256、BG1 を 256 × 256 の、16色のタイルにする
 // Param	: なし
 // Return	: なし
 //--------------------------------------------------------------------------------------------------
 void seaInit(void)
 {
-	static const unsigned short micro[] = {
-		KING_BG_READ_BAT(0), KING_BG_READ_NONE, KING_BG_READ_BLOCK(0, 0), KING_BG_READ_BLOCK(0, 1),
+	// 8ドットごとに、面ごとに BAT を1回と、16色なので CG を2回読む。CG は、BAT の2つ以上あとで読む
+	// バンク0 だけで、2面ぶんが入る。あと2回とバンク1 が余っているので、面はまだ増やせる
+	static const unsigned short program[PLANE_PROGRAM] = {
+		KING_BG_READ_BAT(0), KING_BG_READ_BAT(1), KING_BG_READ_BLOCK(0, 0), KING_BG_READ_BLOCK(0, 1),
+		KING_BG_READ_BLOCK(1, 0), KING_BG_READ_BLOCK(1, 1), KING_BG_READ_NONE, KING_BG_READ_NONE,
+		KING_BG_READ_NONE, KING_BG_READ_NONE, KING_BG_READ_NONE, KING_BG_READ_NONE,
+		KING_BG_READ_NONE, KING_BG_READ_NONE, KING_BG_READ_NONE, KING_BG_READ_NONE,
 	};
-	int i;
 
 	fileMapToKing(gSeaMap, KRAM_BAT, 0);
 	filePictureToKing(gSeaKcg, KRAM_CG);
 	fileClut(gSeaClut, 0);
 	fileClut(gSeaClut, 1);
+	fileMapToKing(gPoleMap, KRAM_POLE_BAT, 0);
+	filePictureToKing(gPoleKcg, KRAM_POLE_CG);
+	fileClut(gSeaClut, 2);
 
-	king_write_reg(KING_BG_PROGRAM_CONTROL, 0);
-	king_write_reg(KING_BG_PROGRAM_ADDRESS, 0);
-	for (i = 0; i < 16; i++) {
-		king_write_reg(KING_BG_PROGRAM_DATA, (i < 4) ? micro[i] : KING_BG_READ_NONE);
-	}
-	king_write_reg(KING_BG_PROGRAM_CONTROL, KING_BG_PROGRAM_RUN);
-	king_write_reg(KING_BG_MODE, KING_BG_PLANE(0, KING_BG_BLOCK_16COLOR));
-	king_write_reg(KING_BG_PRIORITY, KING_BG_ORDER(0, 1));
-	king_write_reg(KING_BG_WRAP, 1);
-	king_write_reg(KING_BG_BAT0, KRAM_UNIT(KRAM_BAT));
-	king_write_reg(KING_BG_CG0, KRAM_UNIT(KRAM_CG));
-	king_write_reg(KING_BG_SUB_BAT0, KRAM_UNIT(KRAM_BAT));		// 端の外は、同じ絵をくり返す
-	king_write_reg(KING_BG_SUB_CG0, KRAM_UNIT(KRAM_CG));
+	planeProgram(program);
+	king_write_reg(KING_BG_MODE, KING_BG_PLANE(0, KING_BG_BLOCK_16COLOR) | KING_BG_PLANE(1, KING_BG_BLOCK_16COLOR));
+	king_write_reg(KING_BG_WRAP, 3);							// どちらの面も、端の外は、同じ絵をくり返す
+	king_write_reg(KING_BG_BAT0, PLANE_UNIT(KRAM_BAT));
+	king_write_reg(KING_BG_CG0, PLANE_UNIT(KRAM_CG));
+	king_write_reg(KING_BG_SUB_BAT0, PLANE_UNIT(KRAM_BAT));
+	king_write_reg(KING_BG_SUB_CG0, PLANE_UNIT(KRAM_CG));
+	king_write_reg(KING_BG_BAT1, PLANE_UNIT(KRAM_POLE_BAT));
+	king_write_reg(KING_BG_CG1, PLANE_UNIT(KRAM_POLE_CG));
+	king_write_reg(KING_BG_SIZE1, KING_BG_SIZE(8, 8));
+	king_write_reg(KING_BG_SCROLL_Y1, 0);
 	king_write_reg(KING_BG_SIZE0, KING_BG_SIZE(9, 8) | KING_BG_SUB_SIZE(9, 8));
 
 	sScroll = 0;
@@ -119,6 +122,8 @@ void seaInit(void)
 	sWave = WAVE_START;
 	sFrame = 0;
 	sIsPlain = 0;
+	sIsPole = 1;
+	screenSetPlanes(NT_SHOW_KING0 | NT_SHOW_KING1);
 }
 //--------------------------------------------------------------------------------------------------
 // seaUpdate
@@ -149,14 +154,19 @@ void seaUpdate(void)
 	if ((padTrigger() & KPORT_PAD_3) != 0) {
 		sIsPlain = !sIsPlain;
 	}
+	if ((padTrigger() & KPORT_PAD_4) != 0) {
+		sIsPole = !sIsPole;
+	}
 	sScroll += sSpeed * 256;
 	sFrame++;
 
 	rasterBegin();
 	rasterLine(0);
-	rasterSetNt(NT_PALETTE_BASE1, NT_PALETTE_BASE(SCREEN_PALETTE_KING, SCREEN_PALETTE_KING));
+	rasterSetNt(NT_PALETTE_BASE1, NT_PALETTE_BASE(SCREEN_PALETTE_KING, SCREEN_PALETTE_KING1));
 	rasterSet(KING_BG_SCROLL_Y0, 0);
 	rasterSet(KING_BG_SCROLL_X0, sIsPlain ? 0 : BandX(0));
+	rasterSet(KING_BG_SCROLL_X1, (sScroll >> 8) * SPEED_POLE >> 10);		// 電柱は、上から下まで同じ速さ
+	rasterSet(KING_BG_PRIORITY, KING_BG_ORDER(0, 1) | ((sIsPole && !sIsPlain) ? KING_BG_ORDER(1, 2) : 0));
 	if (sIsPlain) {
 		rasterEnd();
 		return;
@@ -172,10 +182,10 @@ void seaUpdate(void)
 	for (line = SEA_TOP; line < SEA_BOTTOM; line++) {
 		depth = line - SEA_TOP;
 		y = SEA_TOP - 1 - (depth * SEA_STEP >> 4);
-		x = sSin[(depth * 7 - (depth * depth >> 4) + sFrame) & 63] * (depth + 6) * sWave >> 13;
+		x = sineGet((depth * 7 - (depth * depth >> 4) + sFrame) * 16) * (depth + 6) * sWave >> 18;
 		rasterLine(line);
 		if (line == SEA_TOP) {
-			rasterSetNt(NT_PALETTE_BASE1, NT_PALETTE_BASE(PALETTE_WATER, PALETTE_WATER));
+			rasterSetNt(NT_PALETTE_BASE1, NT_PALETTE_BASE(PALETTE_WATER, SCREEN_PALETTE_KING1));
 		}
 		rasterSet(KING_BG_SCROLL_Y0, y - line);
 		rasterSet(KING_BG_SCROLL_X0, BandX(FindBand(y)) + x);
@@ -183,7 +193,7 @@ void seaUpdate(void)
 
 	// 手前の線路
 	rasterLine(SEA_BOTTOM);
-	rasterSetNt(NT_PALETTE_BASE1, NT_PALETTE_BASE(SCREEN_PALETTE_KING, SCREEN_PALETTE_KING));
+	rasterSetNt(NT_PALETTE_BASE1, NT_PALETTE_BASE(SCREEN_PALETTE_KING, SCREEN_PALETTE_KING1));
 	rasterSet(KING_BG_SCROLL_Y0, RAIL_MAP_Y - SEA_BOTTOM);
 	rasterSet(KING_BG_SCROLL_X0, BandX(BAND_RAIL));
 	rasterEnd();

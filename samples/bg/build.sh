@@ -26,7 +26,11 @@ array() {
 	array gSeaKcg sea.kcg
 	array gSeaMap sea.tmap
 	array gSeaClut sea.clpk
+	array gPoleKcg pole.kcg
+	array gPoleMap pole.tmap
+	array gBoardKcg board.kcg
+	array gBoardClut board.clpk
 } > data.c
 
-huzcc -O2 -W3 -o ../bg.ex $SRC/main.c $SRC/page_sea.c $SRC/raster.c $SRC/screen.c $SRC/text.c $SRC/pad.c $SRC/file.c data.c -lhuz
+huzcc -O2 -W3 -o ../bg.ex $SRC/*.c data.c -lhuz
 echo "build/samples/bg.ex"
