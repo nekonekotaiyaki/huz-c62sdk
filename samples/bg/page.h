@@ -1,0 +1,21 @@
+//--------------------------------------------------------------------------------------------------
+// File		: page.h
+// Desc		: 見本帳のページ
+//			: 1ページが、1つの page_*.c。main.c の表に足すと、めくれるようになる
+// License	: zlib（全文は LICENSE）
+//--------------------------------------------------------------------------------------------------
+#ifndef	__BG_PAGE_H__
+#define	__BG_PAGE_H__
+
+typedef struct _PAGE {
+	const char *title;
+	const char *guide;					// 操作の説明
+	void (*init)(void);					// 絵を送って、KING の BG を決める
+	void (*update)(void);				// 1画面に1回
+} PAGE;
+
+// page_sea.c
+void seaInit(void);
+void seaUpdate(void);
+
+#endif	// __BG_PAGE_H__

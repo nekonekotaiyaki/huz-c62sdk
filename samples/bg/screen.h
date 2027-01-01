@@ -1,0 +1,25 @@
+//--------------------------------------------------------------------------------------------------
+// File		: screen.h
+// Desc		: 画面。字は HuC6270 の BG、絵は KING の BG に出す
+// License	: zlib（全文は LICENSE）
+//--------------------------------------------------------------------------------------------------
+#ifndef	__BG_SCREEN_H__
+#define	__BG_SCREEN_H__
+
+#define	SCREEN_PALETTE_KING	(0)			// KING の BG。ページごとに使う
+#define	SCREEN_PALETTE_TEXT	(256)
+
+// HuC6270 の VRAM（ワード）
+#define	SCREEN_VRAM_MAP		(0x0000)	// 32 × 32
+#define	SCREEN_VRAM_BLANK	(0x0500)	// 透明のタイル
+#define	SCREEN_VRAM_PARTS	(0x0600)	// 枠の部品
+#define	SCREEN_VRAM_TEXT	(0x1000)	// 字。画面のタイルの1つずつに、1つ
+
+void screenInit(void);
+void screenExit(void);
+void screenWait(void);					// 次の垂直帰線期間まで待つ
+void screenShowText(int isShow);		// 字を出すか
+void screenSync(void);					// 過ぎた時間を忘れる。長くかかる処理のあとに呼ぶ
+int screenIdle(void);					// 前の画面で、CPU が何もしないで待っていた時間（0〜100）
+
+#endif	// __BG_SCREEN_H__
