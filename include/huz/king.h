@@ -36,6 +36,9 @@ int king_scsi_send_command(int id, const unsigned char *cdb, int size);
 int king_scsi_read_data(unsigned char *data, int size);
 int king_scsi_read_status(void);
 
+// 相手が、次のデータか状態を用意できているか。まだなら 0。0 の間に king_scsi_read_data を呼ぶと、届くまで戻らない
+int king_scsi_is_ready(void);
+
 // 読むデータを、CPU を使わずに KRAM へ入れる（DMA）。始めるだけで、すぐ戻る。動いている間、ほかのことができる
 // 順番は、命令を送る → king_scsi_start_dma → king_scsi_check_dma が KING_SCSI_DMA_BUSY でなくなるまで、ときどき調べる → 状態を読む
 // ページは、先に KING_KRAM_PAGE の KING_PAGE_SCSI で決めておく。address は、KRAM のアドレス（ワード）、size は、バイト数（偶数。256K まで）

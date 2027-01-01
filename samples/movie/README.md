@@ -3,7 +3,7 @@
 20 秒のアニメーションを、CD から読みながら再生します。動画は 4MB あって、メモリ（KRAM 1MB）には入りきりません。
 
 ## 作り方
-`huz/bin` と `ffmpeg` に PATH を通してから、次のようにします。
+`huz/bin` と `ffmpeg` に PATH を通してから、次のようにします。コマンドプロンプトでも、頭の `bash` を省かないでください（省くと、別の画面が開いて、PATH が引き継がれません）。
 ```
 bash samples/movie/build.sh              # samples/movie/c62.mp4 を使う
 bash samples/movie/build.sh 好きな動画    # 約 50 秒まで（movie.c の FRAME_MAX で増やせる）
