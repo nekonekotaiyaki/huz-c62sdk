@@ -1,0 +1,98 @@
+;@wave 8 = 16,21,26,29,31,30,27,23,20,19,20,22,24,24,22,19,15,11,8,7,8,11,13,13,11,8,5,2,1,2,6,11
+;@roll 0,1,2,3,4,5
+;@song beats=3 bars=16
+
+0 t132 V12 l8
+0 @1v27q7 >d4<gab>c
+0 d4<g4g4
+0 >e4cdef+
+0 g4<g4g4
+0 >c4dc<ba
+0 b4>c<bag
+0 f+4gabg
+0 a2.
+0 >d4<gab>c
+0 d4<g4g4
+0 >e4cdef+
+0 g4<g4g4
+0 >c4dc<ba
+0 b4>c<bag
+0 a4bagf+
+0 g2.
+0 z
+
+1 l8
+1 r16 @1v19q7 >d4<gab>c
+1 d4<g4g4
+1 >e4cdef+
+1 g4<g4g4
+1 >c4dc<ba
+1 b4>c<bag
+1 f+4gabg
+1 a2.
+1 >d4<gab>c
+1 d4<g4g4
+1 >e4cdef+
+1 g4<g4g4
+1 >c4dc<ba
+1 b4>c<bag
+1 a4bagf+
+1 g2r.
+1 z
+
+2 l4
+2 @3q7 <g2a
+2 b2.
+2 >c2.
+2 <b2.
+2 a2.
+2 g2.
+2 >d<bg
+2 >d<d8>c8<b8a8
+2 b2a
+2 gbg
+2 >c2.
+2 <b>c8<b8a8g8
+2 a2f+
+2 g2b
+2 >cd<d
+2 g2<g
+2 z
+
+3 l4
+3 r @8v21q6 dd
+3 rdd
+3 ree
+3 rdd
+3 rcc
+3 r<bb
+3 r>dd
+3 rdd
+3 rdd
+3 rdd
+3 ree
+3 rdd
+3 rcc
+3 r<bb
+3 r>cc
+3 <b2.
+3 z
+
+4 l4
+4 @6v22q1 >c v17 <gg
+4 v22 >c v17 <gg
+4 v22 >c v17 <gg
+4 v22 >c v17 <g8g8g
+4 v22 >c v17 <gg
+4 v22 >c v17 <gg
+4 v22 >c v17 <gg
+4 v22 >c v17 <g8g8g
+4 v22 >c v17 <gg
+4 v22 >c v17 <gg
+4 v22 >c v17 <gg
+4 v22 >c v17 <g8g8g
+4 v22 >c v17 <gg
+4 v22 >c v17 <gg
+4 v22 >c v17 <gg
+4 v22 >c v17 <g8g8g
+4 z

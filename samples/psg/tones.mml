@@ -1,0 +1,14 @@
+;@wave 8 = 16,21,26,29,31,30,27,23,20,19,20,22,24,24,22,19,15,11,8,7,8,11,13,13,11,8,5,2,1,2,6,11
+
+0 T150 V12 q7 l8
+0 @0 o4 cdefgab>c<
+0 @1 cdefgab>c<
+0 @2 cdefgab>c<
+0 @3 cdefgab>c<
+0 @4 cdefgab>c<
+0 @5 cdefgab>c<
+0 @7 cdefgab>c<
+0 @8 cdefgab>c<
+
+4 r1r1r1r1r1r1r1r1
+4 @6 q7 l8 o3 cdefgab>c defgab>cd
