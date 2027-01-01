@@ -8,7 +8,8 @@
 
 #define	SCREEN_PALETTE_KING	(0)			// KING の BG。ページごとに使う
 #define	SCREEN_PALETTE_TEXT	(256)
-#define	SCREEN_PALETTE_SPRITE	(384)
+#define	SCREEN_PALETTE_SPRITE	(384)		// スプライトは、字より奥に出す。そのスプライトは、HuC6261 では BG と同じ扱いになるので、番号は字のパレットから数える
+#define	SCREEN_SPRITE_PALETTE	((SCREEN_PALETTE_SPRITE - SCREEN_PALETTE_TEXT) / 16)
 #define	SCREEN_PALETTE_KING1	(416)		// KING の BG1
 
 // HuC6270 の VRAM（ワード）

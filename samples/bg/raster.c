@@ -11,7 +11,7 @@
 
 #define	LINE_COUNT			(240)
 #define	TOP_RASTER			(22)		// 線 0 が出るラスター
-#define	SET_MAX				(6)			// 1本の線で書くレジスタの、平均の上限
+#define	SET_MAX				(10)			// 1本の線で書くレジスタの、平均の上限
 #define	TABLE_SIZE			(LINE_COUNT * (2 + SET_MAX * 2) + 1)
 
 // 表の形: 割り込むラスター、レジスタの数、（番号、値）……。ラスターが END なら、終わり

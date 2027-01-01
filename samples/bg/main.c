@@ -18,6 +18,7 @@
 static const PAGE sPages[] = {
 	{ "ラスター多重スクロール", "左右 速さ  上下 波  III 種明かし  IV 電柱", seaInit, seaUpdate },
 	{ "迷路板（回転と拡大）", "左右 回す  上下 拡大  III 次の迷路", boardInit, boardUpdate },
+	{ "雲の上の線路（奥へ延びる地面）", "左右 曲がる  上下 速さ  III 上がる", roadInit, roadUpdate },
 };
 #define	PAGE_COUNT			(sizeof(sPages) / sizeof(sPages[0]))
 
