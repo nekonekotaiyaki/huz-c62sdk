@@ -17,7 +17,7 @@ static const unsigned short sSetup[] = {
 	AURORA_COMMAND(AURORA_CMD_WRITE_PE | AURORA_PE_CLEAR_MASK, 1), 0xFFFF,
 	AURORA_COMMAND(AURORA_CMD_WRITE_PE | AURORA_PE_CLEAR_Z, 1), 0,			// 一番奥
 	AURORA_COMMAND(AURORA_CMD_WRITE_TE | AURORA_TE_CONTROL, 1),
-		TE_CONTROL | AURORA_TE_MESH_OFF,
+		TE_CONTROL | AURORA_TE_MESH_OFF | AURORA_TE_CULL_BACK,
 	AURORA_COMMAND(AURORA_CMD_WRITE_TE | AURORA_TE_CLIP, 4), 0, 0, 255, 239,
 	AURORA_COMMAND(AURORA_CMD_WRITE_TE | AURORA_TE_WINDOW, 4), 128, 128, -128, 120,
 };
@@ -150,6 +150,7 @@ int huzx3dInit(void *heap, int size)
 	gHuzx3d.isFlipping = 0;
 	gHuzx3d.isWorking = 0;
 	gHuzx3d.holes = 0;
+	gHuzx3d.isTwoSided = 0;
 
 	aurora_write_reg(AURORA_RESET, AURORA_HARD_RESET);
 	aurora_write_reg(AURORA_IRQ_MASK, 0);
