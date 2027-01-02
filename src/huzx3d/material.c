@@ -128,3 +128,14 @@ HUZX3DMATERIAL *huzx3dCreateColorMaterial(int color, const unsigned short *clpk)
 	}
 	return (material);
 }
+//--------------------------------------------------------------------------------------------------
+// huzx3dSetMaterialHoles
+// Desc		: 網目にして、下を透かす
+// Param	: 材質
+//			: 4x4 ドットのうち、描かない所のビット。0 なら網目なし
+// Return	: なし
+//--------------------------------------------------------------------------------------------------
+void huzx3dSetMaterialHoles(HUZX3DMATERIAL *material, int holes)
+{
+	material->holes = holes;
+}

@@ -18,6 +18,7 @@
 #define	PART_WORDS			(6)
 
 #define	QUAT_BITS			(15)
+#define	LAST_WORDS			(1024)			// 最後に描く部品の、コマンドの長さの下限。短いと、描いている間に CPU が進められない
 
 static int PutLargestLast(PART *parts, int count);
 static MESH *FindMesh(const unsigned short *file);
@@ -110,10 +111,10 @@ void huzx3dUpdatePose(HUZX3DMODEL *model)
 }
 //--------------------------------------------------------------------------------------------------
 // PutLargestLast
-// Desc		: 一番大きい部品を、最後に並べる
+// Desc		: 一番大きい部品を、最後に並べる。小さいものしかなければ、並べ替えない
 // Param	: 部品
 //			: 数
-// Return	: ほかの部品の数
+// Return	: 先に描く部品の数
 //--------------------------------------------------------------------------------------------------
 static int PutLargestLast(PART *parts, int count)
 {
@@ -129,6 +130,9 @@ static int PutLargestLast(PART *parts, int count)
 		if (parts[i].words > parts[no].words) {
 			no = i;
 		}
+	}
+	if (parts[no].words < LAST_WORDS) {
+		return (count);
 	}
 	largest = parts[no];
 	for (i = no; i < count - 1; i++) {

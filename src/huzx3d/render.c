@@ -13,6 +13,7 @@
 
 #define	LIGHT_WORDS			(4 + 4 + 6)
 #define	MATERIAL_WORDS		(2 + 3 + 2)
+#define	HOLE_WORDS			(2 + 2)
 
 // 描いているモデルと、最後に送ったもの
 typedef struct _DRAW {
@@ -30,6 +31,7 @@ static int ToFixed(int value);
 static int PutMatrix(unsigned short *p, const HUZX3DMATRIX *m, int unit);
 static void PutNormal(unsigned short *p, const HUZX3DMATRIX *m);
 static void SendLights(void);
+static void SendHoles(int holes);
 static void SendMaterial(const HUZX3DMATERIAL *material);
 static void PrepareModel(HUZX3DMODEL *model);
 static void StartDraw(DRAW *draw, HUZX3DMODEL *model);
@@ -259,6 +261,26 @@ static void SendLights(void)
 	huzx3dSend(command, LIGHT_WORDS);
 }
 //--------------------------------------------------------------------------------------------------
+// SendHoles
+// Desc		: 網目を決める。今と同じなら、何も送らない
+// Param	: 4x4 ドットのうち、描かない所のビット。0 なら網目なし
+// Return	: なし
+//--------------------------------------------------------------------------------------------------
+static void SendHoles(int holes)
+{
+	unsigned short command[HOLE_WORDS];
+
+	if (holes == gHuzx3d.holes) {
+		return;
+	}
+	gHuzx3d.holes = holes;
+	command[0] = AURORA_COMMAND(AURORA_CMD_WRITE_TE | AURORA_TE_MESH, 1);
+	command[1] = ~holes;
+	command[2] = AURORA_COMMAND(AURORA_CMD_WRITE_TE | AURORA_TE_CONTROL, 1);
+	command[3] = (holes != 0) ? TE_CONTROL : (TE_CONTROL | AURORA_TE_MESH_OFF);
+	huzx3dSend(command, HOLE_WORDS);
+}
+//--------------------------------------------------------------------------------------------------
 // SendMaterial
 // Desc		: 材質を送る
 // Param	: 材質
@@ -276,6 +298,7 @@ static void SendMaterial(const HUZX3DMATERIAL *material)
 	command[5] = AURORA_COMMAND(AURORA_CMD_WRITE_TE | AURORA_TE_DEFAULT_COLOR, 1);
 	command[6] = material->color;
 	huzx3dSend(command, MATERIAL_WORDS);
+	SendHoles(material->holes);
 }
 //--------------------------------------------------------------------------------------------------
 // huzx3dGetMatrix
@@ -357,7 +380,10 @@ static void DrawPart(DRAW *draw, const PART *part, int bank, int address)
 	if (draw->matrix == 0) {
 		return;
 	}
-	if ((material != 0) && (material != draw->material)) {
+	if (material == 0) {					// 奥行きだけのモデル。前の材質の網目を残さない
+		SendHoles(0);
+	}
+	else if (material != draw->material) {
 		draw->material = material;
 		SendMaterial(material);
 	}
