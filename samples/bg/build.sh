@@ -42,6 +42,14 @@ array() {
 	array gShadeKcg shade.kcg
 	array gShadeMap shade.tmap
 	array gTorchClut torch.clpk
+	array gTownKcg town.kcg
+	array gTownMap town.tmap
+	array gFarKcg far.kcg
+	array gFarMap far.tmap
+	array gWaterScg water.scg
+	array gWaterMap water.tmap
+	array gSwimSsg swim.ssg
+	array gWaterClut water.clpk
 } > data.c
 
 huzcc -O2 -W3 -o ../bg.ex $SRC/*.c data.c -lhuz

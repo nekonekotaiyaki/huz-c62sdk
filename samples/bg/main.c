@@ -20,6 +20,7 @@ static const PAGE sPages[] = {
 	{ "迷路板（回転と拡大）", "左右 回す  上下 拡大  III 次の迷路", boardInit, boardUpdate },
 	{ "雲の上の線路（奥へ延びる地面）", "左右 曲がる  上下 速さ  III 上がる", roadInit, roadUpdate },
 	{ "松明（穴の空いた影）", "十字 歩く  III 穴の形  IV 灯を消す", torchInit, torchUpdate },
+	{ "水に沈む町（セロファン）", "左右 ボート  上下 水位  III 色  IV 光", waterInit, waterUpdate },
 };
 #define	PAGE_COUNT			(sizeof(sPages) / sizeof(sPages[0]))
 

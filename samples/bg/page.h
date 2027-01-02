@@ -30,4 +30,8 @@ void roadUpdate(void);
 void torchInit(void);
 void torchUpdate(void);
 
+// page_water.c
+void waterInit(void);
+void waterUpdate(void);
+
 #endif	// __BG_PAGE_H__
