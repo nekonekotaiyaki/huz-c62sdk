@@ -11,22 +11,16 @@
 #define	REGISTER_MAX		(0x7FFF)
 #define	RADIUS(unit)		((unit) + ((unit) >> 1) + ((unit) >> 2))	// 頂点は、縦横高さが unit の箱の中。その角までの長さ
 
-#define	MATRIX_WORDS		(17)
-#define	NORMAL_WORDS		(10)
 #define	LIGHT_WORDS			(4 + 4 + 6)
 #define	MATERIAL_WORDS		(2 + 3 + 2)
 
-// ここまでの 3D を描き終わったら、画面を切り替える。終わったら知らせる（AURORA_IRQ_PE_SYNC）
-// 切り替えと消去が終わるまで待たされるのは、次に FRAME_CONTROL を書くとき。だから、何もしない FRAME_CONTROL を
-// 1つ挟んでから、知らせを頼む <Appendix A>
-static const unsigned short sFlip[] = {
-	AURORA_COMMAND(AURORA_CMD_WRITE_PE | AURORA_PE_FRAME_CONTROL, 1),
-		AURORA_PE_SWAP | AURORA_PE_SHOW_OTHER | AURORA_PE_SWAP_VBLANK,
-	AURORA_COMMAND(AURORA_CMD_WRITE_PE | AURORA_PE_FRAME_CONTROL, 1),
-		0,
-	AURORA_COMMAND(AURORA_CMD_WRITE_PE | AURORA_PE_CONTROL, 1),
-		PE_CONTROL | AURORA_PE_SYNC,
-};
+// 描いているモデルと、最後に送ったもの
+typedef struct _DRAW {
+	HUZX3DMODEL				*model;
+	int						bone;
+	const unsigned short	*matrix;		// 0 なら、画面の外
+	const HUZX3DMATERIAL	*material;
+} DRAW;
 
 // 始めの光。huz-AME と同じ、左上の手前から1つ
 static const HUZX3DLIGHT sLight = { { -1884, 2458, 2683 }, 2048, 1024, 1 };
@@ -37,7 +31,11 @@ static int PutMatrix(unsigned short *p, const HUZX3DMATRIX *m, int unit);
 static void PutNormal(unsigned short *p, const HUZX3DMATRIX *m);
 static void SendLights(void);
 static void SendMaterial(const HUZX3DMATERIAL *material);
-static void DrawModel(const HUZX3DMODEL *model);
+static void PrepareModel(HUZX3DMODEL *model);
+static void StartDraw(DRAW *draw, HUZX3DMODEL *model);
+static void DrawPart(DRAW *draw, const PART *part, int bank, int address);
+static void DrawParts(HUZX3DMODEL *model, int from, int to);
+static void DrawJoint(HUZX3DMODEL *model);
 
 //--------------------------------------------------------------------------------------------------
 // Abs
@@ -279,53 +277,136 @@ static void SendMaterial(const HUZX3DMATERIAL *material)
 	huzx3dSend(command, MATERIAL_WORDS);
 }
 //--------------------------------------------------------------------------------------------------
-// DrawModel
-// Desc		: モデルを1つ描く
+// huzx3dGetMatrix
+// Desc		: ボーンの行列のコマンドをもらう。1回の huzx3dRender の間に、同じものを2回計算しない
+// Param	: モデル
+//			: ボーンの番号
+// Return	: コマンド（MODEL_WORDS）。0 は、画面の外
+//--------------------------------------------------------------------------------------------------
+const unsigned short *huzx3dGetMatrix(HUZX3DMODEL *model, int bone)
+{
+	MATRIX *matrix;
+	HUZX3DMATRIX m;
+
+	matrix = &model->matrices[bone];
+	if (matrix->state == MATRIX_NONE) {
+		matrix->state = MATRIX_OUT;
+		huzx3dMatrixMultiply(&m, &model->base, &model->pose[bone]);
+		if (PutMatrix(matrix->command, &m, model->mesh->unit)) {
+			PutNormal(matrix->command + MATRIX_WORDS, &m);
+			matrix->state = MATRIX_READY;
+		}
+	}
+	return ((matrix->state == MATRIX_READY) ? matrix->command : 0);
+}
+//--------------------------------------------------------------------------------------------------
+// PrepareModel
+// Desc		: 描く準備をする
 // Param	: モデル
 // Return	: なし
 //--------------------------------------------------------------------------------------------------
-static void DrawModel(const HUZX3DMODEL *model)
+static void PrepareModel(HUZX3DMODEL *model)
 {
-	unsigned short command[MATRIX_WORDS + NORMAL_WORDS];
-	const HUZX3DMATERIAL *material;
-	const HUZX3DMATERIAL *last;
-	const PART *part;
-	HUZX3DMATRIX base;
-	HUZX3DMATRIX m;
-	int isVisible;
-	int bone;
 	int i;
 
-	huzx3dMatrixMultiply(&base, &gHuzx3d.view, &model->world);
-	last = 0;
-	bone = -1;
-	isVisible = 0;
-	part = model->mesh->parts;
-	for (i = 0; i < model->mesh->partCount; i++, part++) {
-		material = model->materials[part->material];
-		if (material == 0) {
-			continue;
+	huzx3dMatrixMultiply(&model->base, &gHuzx3d.view, &model->world);
+	for (i = 0; i < model->mesh->boneCount; i++) {
+		model->matrices[i].state = MATRIX_NONE;
+	}
+}
+//--------------------------------------------------------------------------------------------------
+// StartDraw
+// Desc		: モデルを描き始める。行列も材質も、まだ送っていない
+// Param	: 描いているモデル
+//			: モデル
+// Return	: なし
+//--------------------------------------------------------------------------------------------------
+static void StartDraw(DRAW *draw, HUZX3DMODEL *model)
+{
+	draw->model = model;
+	draw->bone = -1;
+	draw->matrix = 0;
+	draw->material = 0;
+}
+//--------------------------------------------------------------------------------------------------
+// DrawPart
+// Desc		: 部品を1つ描く。行列と材質は、前の部品と違うときだけ送る
+// Param	: 描いているモデル
+//			: 部品
+//			: コマンドの列の、バンク
+//			: コマンドの列の、アドレス
+// Return	: なし
+//--------------------------------------------------------------------------------------------------
+static void DrawPart(DRAW *draw, const PART *part, int bank, int address)
+{
+	const HUZX3DMATERIAL *material;
+
+	material = draw->model->materials[part->material];
+	if (material == 0) {
+		return;
+	}
+	if (part->bone != draw->bone) {
+		// 前の部品を待つのは、計算してから。描いている間に、CPU が次の計算をする
+		draw->bone = part->bone;
+		draw->matrix = huzx3dGetMatrix(draw->model, part->bone);
+		if (draw->matrix != 0) {
+			huzx3dSend(draw->matrix, MODEL_WORDS);
 		}
-		if (part->bone != bone) {			// 同じボーンの部品は、続いている
-			bone = part->bone;
-			huzx3dMatrixMultiply(&m, &base, &model->pose[bone]);
-			isVisible = PutMatrix(command, &m, model->mesh->unit);
-			if (isVisible) {
-				// 前の部品を待つのは、計算してから。描いている間に、CPU が次の計算をする
-				PutNormal(command + MATRIX_WORDS, &m);
-				huzx3dSend(command, MATRIX_WORDS + NORMAL_WORDS);
-			}
-		}
-		if (!isVisible) {
-			continue;
-		}
-		if (material != last) {
-			last = material;
-			SendMaterial(material);
-		}
-		huzx3dSend(0, 0);
-		aurora_run_command(part->bank, part->address, part->words);
-		gHuzx3d.isDrawing = 1;
+	}
+	if (draw->matrix == 0) {
+		return;
+	}
+	if (material != draw->material) {
+		draw->material = material;
+		SendMaterial(material);
+	}
+	huzx3dSend(0, 0);
+	aurora_run_command(bank, address, part->words);
+	gHuzx3d.runBank = bank;
+	gHuzx3d.isDrawing = 1;
+}
+//--------------------------------------------------------------------------------------------------
+// DrawParts
+// Desc		: 部品を、続けて描く
+// Param	: モデル
+//			: 最初の部品の番号
+//			: 最後の部品の番号 + 1
+// Return	: なし
+//--------------------------------------------------------------------------------------------------
+static void DrawParts(HUZX3DMODEL *model, int from, int to)
+{
+	DRAW draw;
+	const PART *part;
+	int i;
+
+	StartDraw(&draw, model);
+	for (i = from; i < to; i++) {
+		part = &model->mesh->parts[i];
+		DrawPart(&draw, part, part->bank, part->address);
+	}
+}
+//--------------------------------------------------------------------------------------------------
+// DrawJoint
+// Desc		: 2つ以上のボーンにまたがる三角形を描く
+// Param	: モデル
+// Return	: なし
+//--------------------------------------------------------------------------------------------------
+static void DrawJoint(HUZX3DMODEL *model)
+{
+	DRAW draw;
+	const JOINT *joint;
+	const PART *part;
+	int i;
+
+	joint = model->mesh->joint;
+	if (joint == 0) {
+		return;
+	}
+	huzx3dFinishJoint(model);
+	StartDraw(&draw, model);
+	for (i = 0; i < joint->partCount; i++) {
+		part = &joint->parts[i];
+		DrawPart(&draw, part, model->jointBank, model->jointAddress[model->jointNo] + part->address * 2);
 	}
 }
 //--------------------------------------------------------------------------------------------------
@@ -338,11 +419,25 @@ void huzx3dRender(void)
 {
 	int i;
 
+	for (i = 0; i < gHuzx3d.orderCount; i++) {
+		PrepareModel(gHuzx3d.orders[i]);
+	}
+	huzx3dStartJoint();
+	gHuzx3d.isWorking = 1;					// ここから、HuC6273 を待つ間に、またがる三角形の計算を進める
 	huzx3dWait();
 	SendLights();
 	for (i = 0; i < gHuzx3d.orderCount; i++) {
-		DrawModel(gHuzx3d.orders[i]);
+		DrawParts(gHuzx3d.orders[i], 0, gHuzx3d.orders[i]->mesh->firstCount);
 	}
+	// ここまでの部品を描く間に、またがる三角形の計算は、だいたい終わっている
+	for (i = 0; i < gHuzx3d.orderCount; i++) {
+		DrawJoint(gHuzx3d.orders[i]);
+	}
+	// 大きい部品は、最後に残しておく。HuC6273 が描いている間に、アプリは次のフレームの計算を始められる
+	for (i = 0; i < gHuzx3d.orderCount; i++) {
+		DrawParts(gHuzx3d.orders[i], gHuzx3d.orders[i]->mesh->firstCount, gHuzx3d.orders[i]->mesh->partCount);
+	}
+	gHuzx3d.isWorking = 0;
 	gHuzx3d.orderCount = 0;
 }
 //--------------------------------------------------------------------------------------------------
@@ -353,6 +448,10 @@ void huzx3dRender(void)
 //--------------------------------------------------------------------------------------------------
 void huzx3dPresent(void)
 {
-	huzx3dSend(sFlip, WORDS(sFlip));
+	if (gHuzx3d.isFlipping) {
+		huzx3dWait();
+	}
+	// 動いている列があっても、もう1つまでなら、頼んでおける。前の列が終わると、HuC6273 が続けて動かす
+	aurora_run_command(gHuzx3d.flipBank, gHuzx3d.flipAddress, gHuzx3d.flipWords);
 	gHuzx3d.isFlipping = 1;
 }

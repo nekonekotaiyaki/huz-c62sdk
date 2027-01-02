@@ -10,6 +10,7 @@
 #define	AMDL_BONES			(2)
 #define	AMDL_MATERIALS		(3)
 #define	AMDL_PARTS			(4)
+#define	AMDL_JOINTS			(5)				// またがる三角形の部品の数
 #define	AMDL_UNIT			(8)
 #define	AMDL_NAMES			(10)
 #define	AMDL_BONE_TOP		(12)
@@ -18,6 +19,7 @@
 
 #define	QUAT_BITS			(15)
 
+static int PutLargestLast(PART *parts, int count);
 static MESH *FindMesh(const unsigned short *file);
 static MESH *CreateMesh(const unsigned short *file);
 static int IsSameName(const char *a, const char *b);
@@ -104,6 +106,61 @@ void huzx3dUpdatePose(HUZX3DMODEL *model)
 		}
 		bone += BONE_WORDS;
 	}
+	model->isJointOld = 1;
+}
+//--------------------------------------------------------------------------------------------------
+// PutLargestLast
+// Desc		: 一番大きい部品を、最後に並べる
+// Param	: 部品
+//			: 数
+// Return	: ほかの部品の数
+//--------------------------------------------------------------------------------------------------
+static int PutLargestLast(PART *parts, int count)
+{
+	PART largest;
+	int no;
+	int i;
+
+	if (count == 0) {
+		return (0);
+	}
+	no = 0;
+	for (i = 1; i < count; i++) {
+		if (parts[i].words > parts[no].words) {
+			no = i;
+		}
+	}
+	largest = parts[no];
+	for (i = no; i < count - 1; i++) {
+		parts[i] = parts[i + 1];
+	}
+	parts[count - 1] = largest;
+	return (count - 1);
+}
+//--------------------------------------------------------------------------------------------------
+// huzx3dAllocCommand
+// Desc		: テクスチャのメモリに、コマンドの列を置く場所をもらう。2つのバンクにまたがらないように詰める
+// Param	: ワード数
+//			: バンクの出力先
+//			: アドレスの出力先
+// Return	: 0。空きがなければ -1
+//--------------------------------------------------------------------------------------------------
+int huzx3dAllocCommand(int words, int *bank, int *address)
+{
+	if (words * 2 > BANK_BYTES) {
+		return (-1);
+	}
+	if ((gHuzx3d.commandBank < 0) || (gHuzx3d.commandAddress + words * 2 > BANK_BYTES)) {
+		if (gHuzx3d.bankNext >= BANK_COUNT) {
+			return (-1);
+		}
+		gHuzx3d.commandBank = gHuzx3d.bankNext++;
+		gHuzx3d.commandAddress = 0;
+	}
+	*bank = gHuzx3d.commandBank;
+	*address = gHuzx3d.commandAddress;
+	gHuzx3d.commandAddress += words * 2;
+	return (0);
 }
 //--------------------------------------------------------------------------------------------------
 // FindMesh
@@ -134,6 +191,7 @@ static MESH *CreateMesh(const unsigned short *file)
 	const unsigned short *commands;
 	MESH *mesh;
 	PART *part;
+	int total;
 	int i;
 
 	mesh = (MESH *)huzx3dAlloc(sizeof(MESH));
@@ -153,6 +211,7 @@ static MESH *CreateMesh(const unsigned short *file)
 		return (0);
 	}
 
+	total = 0;
 	huzx3dWait();
 	p = mesh->bones + mesh->boneCount * BONE_WORDS + mesh->materialCount * MATERIAL_WORDS;
 	commands = p + mesh->partCount * PART_WORDS;
@@ -161,19 +220,16 @@ static MESH *CreateMesh(const unsigned short *file)
 		part->bone = p[0];
 		part->material = p[1];
 		part->words = huzx3dReadInt(p + 4);
-		// 1つの部品が、2つのバンクにまたがらないように詰める
-		if ((gHuzx3d.commandBank < 0) || (gHuzx3d.commandAddress + part->words * 2 > BANK_BYTES)) {
-			if (gHuzx3d.bankNext >= BANK_COUNT) {
-				return (0);
-			}
-			gHuzx3d.commandBank = gHuzx3d.bankNext++;
-			gHuzx3d.commandAddress = 0;
+		if (huzx3dAllocCommand(part->words, &part->bank, &part->address) < 0) {
+			return (0);
 		}
-		part->bank = gHuzx3d.commandBank;
-		part->address = gHuzx3d.commandAddress;
 		aurora_write_texture_packed(part->bank, part->address, commands + huzx3dReadInt(p + 2), part->words);
-		gHuzx3d.commandAddress += part->words * 2;
+		total += part->words;
 		p += PART_WORDS;
+	}
+	mesh->firstCount = PutLargestLast(mesh->parts, mesh->partCount);
+	if ((file[AMDL_JOINTS] != 0) && (huzx3dLoadJoint(mesh, commands + ((total + 1) & ~1)) < 0)) {	// 4バイトの境目から始まる
+		return (0);
 	}
 	mesh->next = gHuzx3d.meshes;
 	gHuzx3d.meshes = mesh;
@@ -207,7 +263,11 @@ HUZX3DMODEL *huzx3dCreateModel(const unsigned short *amdl)
 	model->materials = (HUZX3DMATERIAL **)huzx3dAlloc(mesh->materialCount * sizeof(HUZX3DMATERIAL *));
 	model->local = (HUZX3DMATRIX *)huzx3dAlloc(mesh->boneCount * sizeof(HUZX3DMATRIX));
 	model->pose = (HUZX3DMATRIX *)huzx3dAlloc(mesh->boneCount * sizeof(HUZX3DMATRIX));
-	if ((model->materials == 0) || (model->local == 0) || (model->pose == 0)) {
+	model->matrices = (MATRIX *)huzx3dAlloc(mesh->boneCount * sizeof(MATRIX));
+	if ((model->materials == 0) || (model->local == 0) || (model->pose == 0) || (model->matrices == 0)) {
+		return (0);
+	}
+	if ((mesh->joint != 0) && (huzx3dCreateJoint(model) < 0)) {
 		return (0);
 	}
 	huzx3dMatrixIdentity(&model->world);

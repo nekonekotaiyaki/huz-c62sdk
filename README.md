@@ -110,7 +110,7 @@ These sit on top of the lowest layer, and you choose whether to use them. Unlike
 
 | Header | Library | Contents |
 |---|---|---|
-| `huz/huzx3d.h` | `-lhuzx3d` | Animated models on the HuC6273: materials, bones, animation controllers, camera and lights |
+| `huzx/huzx3d.h` | `-lhuzx3d` | Animated models on the HuC6273: materials, bones, animation controllers, camera and lights |
 
 ```
 huzx3dInit(sHeap, sizeof(sHeap));
@@ -127,7 +127,7 @@ for (;;) {
 }
 ```
 
-Models and motions are converted from `.glb` files (made with Blender or similar) by `modelconv` of huz-c62tool. The colors of the materials are made with huz-AME. How to use the library is at the top of the header, and a working example is in `samples/x3d`.
+Models and motions are converted from `.glb` files (made with Blender or similar) by `modelconv` of huz-c62tool. The colors of the materials are made with huz-AME. Triangles shared by two or more bones, such as those at a knee, are joined without gaps: the CPU moves their vertices while the HuC6273 is drawing. How to use the library is at the top of the header, and a working example is in `samples/x3d`.
 
 It only handles the HuC6273 and the colors of the materials. The application decides the order of the screens and everything about the other chips.
 
