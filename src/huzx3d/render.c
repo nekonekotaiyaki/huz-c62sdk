@@ -36,6 +36,7 @@ static void StartDraw(DRAW *draw, HUZX3DMODEL *model);
 static void DrawPart(DRAW *draw, const PART *part, int bank, int address);
 static void DrawParts(HUZX3DMODEL *model, int from, int to);
 static void DrawJoint(HUZX3DMODEL *model);
+static void DrawMasks(void);
 
 //--------------------------------------------------------------------------------------------------
 // Abs
@@ -342,7 +343,7 @@ static void DrawPart(DRAW *draw, const PART *part, int bank, int address)
 	const HUZX3DMATERIAL *material;
 
 	material = draw->model->materials[part->material];
-	if (material == 0) {
+	if ((material == 0) && !draw->model->isMask) {
 		return;
 	}
 	if (part->bone != draw->bone) {
@@ -356,7 +357,7 @@ static void DrawPart(DRAW *draw, const PART *part, int bank, int address)
 	if (draw->matrix == 0) {
 		return;
 	}
-	if (material != draw->material) {
+	if ((material != 0) && (material != draw->material)) {
 		draw->material = material;
 		SendMaterial(material);
 	}
@@ -410,6 +411,37 @@ static void DrawJoint(HUZX3DMODEL *model)
 	}
 }
 //--------------------------------------------------------------------------------------------------
+// DrawMasks
+// Desc		: 奥行きだけを書くモデルを、先に全部描く。色を書かない所は、描いていないのと同じ扱いになるので、下の画面が見える
+// Param	: なし
+// Return	: なし
+//--------------------------------------------------------------------------------------------------
+static void DrawMasks(void)
+{
+	static const unsigned short sDepthOnly[] = { AURORA_COMMAND(AURORA_CMD_WRITE_PE | AURORA_PE_TARGET, 1), AURORA_PE_WRITE_Z };
+	static const unsigned short sBoth[] = { AURORA_COMMAND(AURORA_CMD_WRITE_PE | AURORA_PE_TARGET, 1), AURORA_PE_WRITE_COLOR | AURORA_PE_WRITE_Z };
+	HUZX3DMODEL *model;
+	int isAny;
+	int i;
+
+	isAny = 0;
+	for (i = 0; i < gHuzx3d.orderCount; i++) {
+		model = gHuzx3d.orders[i];
+		if (!model->isMask) {
+			continue;
+		}
+		if (!isAny) {
+			huzx3dSend(sDepthOnly, WORDS(sDepthOnly));
+			isAny = 1;
+		}
+		DrawParts(model, 0, model->mesh->partCount);
+		DrawJoint(model);
+	}
+	if (isAny) {
+		huzx3dSend(sBoth, WORDS(sBoth));
+	}
+}
+//--------------------------------------------------------------------------------------------------
 // huzx3dRender
 // Desc		: 並べたモデルを描いて、並びを空にする。前の画面の切り替えが終わっていなければ、待つ
 // Param	: なし
@@ -426,16 +458,23 @@ void huzx3dRender(void)
 	gHuzx3d.isWorking = 1;					// ここから、HuC6273 を待つ間に、またがる三角形の計算を進める
 	huzx3dWait();
 	SendLights();
+	DrawMasks();
 	for (i = 0; i < gHuzx3d.orderCount; i++) {
-		DrawParts(gHuzx3d.orders[i], 0, gHuzx3d.orders[i]->mesh->firstCount);
+		if (!gHuzx3d.orders[i]->isMask) {
+			DrawParts(gHuzx3d.orders[i], 0, gHuzx3d.orders[i]->mesh->firstCount);
+		}
 	}
 	// ここまでの部品を描く間に、またがる三角形の計算は、だいたい終わっている
 	for (i = 0; i < gHuzx3d.orderCount; i++) {
-		DrawJoint(gHuzx3d.orders[i]);
+		if (!gHuzx3d.orders[i]->isMask) {
+			DrawJoint(gHuzx3d.orders[i]);
+		}
 	}
 	// 大きい部品は、最後に残しておく。HuC6273 が描いている間に、アプリは次のフレームの計算を始められる
 	for (i = 0; i < gHuzx3d.orderCount; i++) {
-		DrawParts(gHuzx3d.orders[i], gHuzx3d.orders[i]->mesh->firstCount, gHuzx3d.orders[i]->mesh->partCount);
+		if (!gHuzx3d.orders[i]->isMask) {
+			DrawParts(gHuzx3d.orders[i], gHuzx3d.orders[i]->mesh->firstCount, gHuzx3d.orders[i]->mesh->partCount);
+		}
 	}
 	gHuzx3d.isWorking = 0;
 	gHuzx3d.orderCount = 0;
