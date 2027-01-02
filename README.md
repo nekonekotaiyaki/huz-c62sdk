@@ -34,13 +34,14 @@ To play or to write a game, start from [huz-c62env](https://github.com/nekonekot
 - `samples/psg/` Playing music made with huz-mml, with a small PSG driver (PSG で鳴らす)
 - `samples/bg/` KING background effects, one per page (raster scrolling, rotation and zoom, a floor in perspective, a torch in the dark, and under water)
 - `samples/fight/` Fighting game prototype "Smilodon vs. Moa" (スミロドン 対 モア): two large characters on two HuC6270s, swapping front and back
+- `samples/x3d/` Sample of the extension library `huzx3d`: walk around a meadow as a 3D moa
 - `tools/build.sh` Builds the SDK
 
 Comments in the source and the headers are in Japanese.
 
 ## Building
 ```
-bash tools/build.sh                   # makes _startup.o, _stack.o, huz.a, pio.a and fsys.a in build/lib/
+bash tools/build.sh                   # makes _startup.o, _stack.o, huz.a, huzx3d.a, pio.a and fsys.a in build/lib/
 ```
 `huzas`, `huzcc` and `huzlib` (huz-c62dev) must be on your PATH, or set the environment variables `HUZAS`, `HUZCC`, `HUZLIB`.
 
@@ -99,6 +100,36 @@ huzcc game.c -lhuz -lpio -lfsys
 Function names, argument order, constants and structure layouts match the original libraries. Both just set a number and call the ROM.
 
 Paths of `fsys_*` are `unsigned char *`. Passing a string literal directly gives a type warning when you raise the warning level of `huzcc` (`-W3`).
+
+## Extension libraries
+```
+huzcc game.c -lhuzx3d -lhuz
+```
+
+These sit on top of the lowest layer, and you choose whether to use them. Unlike the lowest layer, they decide what things mean: they keep internal variables and have initialization functions.
+
+| Header | Library | Contents |
+|---|---|---|
+| `huz/huzx3d.h` | `-lhuzx3d` | Animated models on the HuC6273: materials, bones, animation controllers, camera and lights |
+
+```
+huzx3dInit(sHeap, sizeof(sHeap));
+material = huzx3dCreateMaterial(gPicture, gColors);
+model = huzx3dCreateModel(gModel);
+huzx3dSetMaterial(model, 0, material);
+ctrl = huzx3dCreateAnimController(model);
+huzx3dPlayAnimation(ctrl, gWalk, HUZX3D_LOOP, 0);
+for (;;) {
+	huzx3dAdvance(ctrl, 1);
+	huzx3dAddRenderOrder(model);
+	huzx3dRender();
+	huzx3dPresent();
+}
+```
+
+Models and motions are converted from `.glb` files (made with Blender or similar) by `modelconv` of huz-c62tool. The colors of the materials are made with huz-AME. How to use the library is at the top of the header, and a working example is in `samples/x3d`.
+
+It only handles the HuC6273 and the colors of the materials. The application decides the order of the screens and everything about the other chips.
 
 ## License
 

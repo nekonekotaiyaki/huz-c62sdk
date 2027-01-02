@@ -34,11 +34,12 @@ Software Development Kit for Huz on HuC62 chipset Emulation System
 - `samples/psg/` huz-mml で作った曲を鳴らす見本「PSG で鳴らす」
 - `samples/bg/` KING の BG の見本帳。ラスター多重スクロール、回転と拡大、奥へ延びる地面、松明、水の中
 - `samples/fight/` HuC6270 を2個使う、格闘ゲームの試作「スミロドン 対 モア」。大きな2頭の手前と奥を、技ごとに入れ替える
+- `samples/x3d/` 拡張ライブラリ `huzx3d` の見本。3D のモアになって、草原を歩く
 - `tools/build.sh` SDK を作る
 
 ## 作り方
 ```
-bash tools/build.sh                   # build/lib/ に、_startup.o、_stack.o、huz.a、pio.a、fsys.a ができる
+bash tools/build.sh                   # build/lib/ に、_startup.o、_stack.o、huz.a、huzx3d.a、pio.a、fsys.a ができる
 ```
 `huzas`、`huzcc`、`huzlib`（huz-c62dev）が PATH に要ります。ほかの場所なら、環境変数 `HUZAS`、`HUZCC`、`HUZLIB` で指定します。
 
@@ -98,6 +99,37 @@ huzcc game.c -lhuz -lpio -lfsys
 関数の名前、引数の順、定数、構造体の並びは、本家のライブラリと同じです。どちらも、番号を入れて ROM を呼ぶだけです。
 
 `fsys_*` のパスは `unsigned char *` です。文字列をそのまま渡すと、`huzcc` の警告を多くしたとき（`-W3`）に、型の警告が出ます。
+
+## 拡張ライブラリ
+```
+huzcc game.c -lhuzx3d -lhuz
+```
+
+最下層のライブラリの上に載せる、使うかどうかを選べるライブラリです。こちらは、意味まで決めます。中で変数を持ち、初期化の関数もあります。
+
+| ヘッダー | ライブラリ | 中身 |
+|---|---|---|
+| `huz/huzx3d.h` | `-lhuzx3d` | HuC6273 で、モデルを動かして描く。材質、ボーン、アニメーションコントローラー、カメラ、光 |
+
+```
+huzx3dInit(sHeap, sizeof(sHeap));
+material = huzx3dCreateMaterial(gPicture, gColors);
+model = huzx3dCreateModel(gModel);
+huzx3dSetMaterial(model, 0, material);
+ctrl = huzx3dCreateAnimController(model);
+huzx3dPlayAnimation(ctrl, gWalk, HUZX3D_LOOP, 0);
+for (;;) {
+	huzx3dAdvance(ctrl, 1);
+	huzx3dAddRenderOrder(model);
+	huzx3dRender();
+	huzx3dPresent();
+}
+```
+
+モデルと動きは、`.glb`（Blender などで作れます）を、huz-c62tool の `modelconv` で変換して作ります。材質の色は、huz-AME で作ります。
+使い方はヘッダーの冒頭、動くものは `samples/x3d` にあります。
+
+受け持つのは HuC6273 と、材質の色だけです。画面の重なりやほかのチップは、アプリが決めます。
 
 ## License
 

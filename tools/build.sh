@@ -31,6 +31,15 @@ for f in src/lib/*.c; do
 done
 echo "$OUT/huz.a"
 
+# 拡張ライブラリ。使うゲームだけがリンクする
+rm -f "$OUT/huzx3d.a"
+for f in src/huzx3d/*.c; do
+	o=$OBJ/huzx3d_$(basename "$f" .c).o
+	"$HUZCC" -O2 -W3 -Iinclude -Isrc/huzx3d -c"$o" "$f"
+	"$HUZLIB" "$OUT/huzx3d.a" "$o"
+done
+echo "$OUT/huzx3d.a"
+
 # ROM の BIOS を呼ぶライブラリ。使うゲームだけがリンクする
 for n in pio fsys; do
 	rm -f "$OUT/$n.a"
