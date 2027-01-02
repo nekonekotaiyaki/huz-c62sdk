@@ -31,6 +31,14 @@ extern const unsigned short gHeroSsg[];
 extern const unsigned short gShadeKcg[];
 extern const unsigned short gShadeMap[];
 extern const unsigned short gTorchClut[];
+extern const unsigned short gTownKcg[];
+extern const unsigned short gTownMap[];
+extern const unsigned short gFarKcg[];
+extern const unsigned short gFarMap[];
+extern const unsigned short gWaterScg[];
+extern const unsigned short gWaterMap[];
+extern const unsigned short gSwimSsg[];
+extern const unsigned short gWaterClut[];
 
 void filePictureToSup(const unsigned short *file, int chip, int address);
 void filePictureToKing(const unsigned short *file, int address);
