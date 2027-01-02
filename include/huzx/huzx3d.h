@@ -61,6 +61,10 @@ void huzx3dSetColorMode(int mode);
 HUZX3DMATERIAL *huzx3dCreateMaterial(const unsigned short *apic, const unsigned short *clpk);	// 絵のある材質。分け方が違う絵は作れない
 HUZX3DMATERIAL *huzx3dCreateColorMaterial(int color, const unsigned short *clpk);				// 絵のない材質。色の番号（C）。.clpk は 0 でもよい
 
+void huzx3dSetMaterialHoles(HUZX3DMATERIAL *material, int holes);								// 網目にして、下を透かす。影などに使う。4x4 ドットのうち描かない所のビット（左上から右へ、ビット0、1……）。
+																								// 0 なら網目なし。HUZX3D_HOLES_HALF は、1つおき
+#define	HUZX3D_HOLES_HALF		(0xA5A5)
+
 // モデル。作れなければ 0。同じファイルから何個作っても、形は1つだけ置かれる
 HUZX3DMODEL *huzx3dCreateModel(const unsigned short *amdl);
 void huzx3dSetMaterial(HUZX3DMODEL *model, int no, HUZX3DMATERIAL *material);	// no は、modelconv が表示する材質の番号
