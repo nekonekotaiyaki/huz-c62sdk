@@ -22,18 +22,32 @@ static const unsigned short sSetup[] = {
 	AURORA_COMMAND(AURORA_CMD_WRITE_TE | AURORA_TE_WINDOW, 4), 128, 128, -128, 120,
 };
 
+// ここまでの 3D を描き終わったら、画面を切り替える。終わったら知らせる（AURORA_IRQ_PE_SYNC）
+// 切り替えと消去が終わるまで待たされるのは、次に FRAME_CONTROL を書くとき。だから、何もしない FRAME_CONTROL を
+// 1つ挟んでから、知らせを頼む <Appendix A>
+static const unsigned short sFlip[] = {
+	AURORA_COMMAND(AURORA_CMD_WRITE_PE | AURORA_PE_FRAME_CONTROL, 1),
+		AURORA_PE_SWAP | AURORA_PE_SHOW_OTHER | AURORA_PE_SWAP_VBLANK,
+	AURORA_COMMAND(AURORA_CMD_WRITE_PE | AURORA_PE_FRAME_CONTROL, 1),
+		0,
+	AURORA_COMMAND(AURORA_CMD_WRITE_PE | AURORA_PE_CONTROL, 1),
+		PE_CONTROL | AURORA_PE_SYNC,
+};
+
 static void WaitIrq(int mask);
 
 //--------------------------------------------------------------------------------------------------
 // WaitIrq
-// Desc		: HuC6273 の印が立つのを待って、消す
+// Desc		: HuC6273 の印が立つのを待って、消す。描いている途中なら、待つ間に、またがる三角形の計算を進める
 // Param	: AURORA_IRQ_*
 // Return	: なし
 //--------------------------------------------------------------------------------------------------
 static void WaitIrq(int mask)
 {
 	while ((aurora_read_reg(AURORA_IRQ_STATUS) & mask) == 0) {
-		;
+		if (gHuzx3d.isWorking) {
+			gHuzx3d.isWorking = huzx3dWorkJoint();
+		}
 	}
 	aurora_write_reg(AURORA_IRQ_CLEAR, mask);
 }
@@ -78,6 +92,12 @@ int huzx3dGetHeapFree(void)
 //--------------------------------------------------------------------------------------------------
 void huzx3dSend(const unsigned short *command, int words)
 {
+	if (gHuzx3d.isFlipping) {
+		WaitIrq(AURORA_IRQ_PE_SYNC);
+		aurora_write_reg(AURORA_IRQ_CLEAR, AURORA_IRQ_MACRO_DONE);	// 切り替えの列も、その前の列も、もう終わっている
+		gHuzx3d.isFlipping = 0;
+		gHuzx3d.isDrawing = 0;
+	}
 	if (gHuzx3d.isDrawing) {
 		WaitIrq(AURORA_IRQ_MACRO_DONE);
 		gHuzx3d.isDrawing = 0;
@@ -95,10 +115,6 @@ void huzx3dSend(const unsigned short *command, int words)
 void huzx3dWait(void)
 {
 	huzx3dSend(0, 0);
-	if (gHuzx3d.isFlipping) {
-		WaitIrq(AURORA_IRQ_PE_SYNC);
-		gHuzx3d.isFlipping = 0;
-	}
 }
 //--------------------------------------------------------------------------------------------------
 // huzx3dInit
@@ -119,6 +135,7 @@ int huzx3dInit(void *heap, int size)
 	gHuzx3d.heapEnd = gHuzx3d.heapTop + (size & ~(ALIGN - 1));
 	gHuzx3d.isDrawing = 0;
 	gHuzx3d.isFlipping = 0;
+	gHuzx3d.isWorking = 0;
 
 	aurora_write_reg(AURORA_RESET, AURORA_HARD_RESET);
 	aurora_write_reg(AURORA_IRQ_MASK, 0);
@@ -152,6 +169,11 @@ void huzx3dReset(void)
 	gHuzx3d.pictureBank = -1;
 	gHuzx3d.commandBank = -1;
 	gHuzx3d.orderCount = 0;
+
+	// 画面を切り替えるコマンドは、いつも置いておく
+	gHuzx3d.flipWords = WORDS(sFlip);
+	huzx3dAllocCommand(gHuzx3d.flipWords, &gHuzx3d.flipBank, &gHuzx3d.flipAddress);
+	aurora_write_texture_packed(gHuzx3d.flipBank, gHuzx3d.flipAddress, sFlip, gHuzx3d.flipWords);
 }
 //--------------------------------------------------------------------------------------------------
 // huzx3dExit
