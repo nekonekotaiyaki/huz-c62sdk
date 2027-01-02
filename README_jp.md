@@ -33,6 +33,7 @@ Software Development Kit for Huz on HuC62 chipset Emulation System
 - `samples/map/` huz-ace で作ったファイルを表示する見本「線路のある町」
 - `samples/psg/` huz-mml で作った曲を鳴らす見本「PSG で鳴らす」
 - `samples/bg/` KING の BG の見本帳。ラスター多重スクロール、回転と拡大、奥へ延びる地面、松明、水の中
+- `samples/fight/` HuC6270 を2個使う、格闘ゲームの試作「スミロドン 対 モア」。大きな2頭の手前と奥を、技ごとに入れ替える
 - `tools/build.sh` SDK を作る
 
 ## 作り方
