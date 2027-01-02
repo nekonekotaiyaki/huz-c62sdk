@@ -49,6 +49,9 @@ static void WaitIrq(int mask)
 			gHuzx3d.isWorking = huzx3dWorkJoint();
 		}
 	}
+	if (mask == AURORA_IRQ_PE_SYNC) {
+		gHuzx3d.flipCount++;				// 印を消す前に数える。割り込みの中からは、いつでも、どちらかで分かる
+	}
 	aurora_write_reg(AURORA_IRQ_CLEAR, mask);
 }
 //--------------------------------------------------------------------------------------------------
@@ -105,6 +108,16 @@ void huzx3dSend(const unsigned short *command, int words)
 	if (words > 0) {
 		aurora_send_command(command, words);
 	}
+}
+//--------------------------------------------------------------------------------------------------
+// huzx3dGetFlipCount
+// Desc		: 画面が切り替わったのを確かめた回数を返す。割り込みの中で呼んでもよい
+// Param	: なし
+// Return	: 回数
+//--------------------------------------------------------------------------------------------------
+int huzx3dGetFlipCount(void)
+{
+	return (gHuzx3d.flipCount);
 }
 //--------------------------------------------------------------------------------------------------
 // huzx3dWait

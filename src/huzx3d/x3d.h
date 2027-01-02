@@ -85,6 +85,7 @@ struct _HUZX3DMODEL {
 	HUZX3DMATRIX	*local;					// 親から見た姿勢
 	HUZX3DMATRIX	*pose;					// モデルの中での姿勢
 
+	int				isMask;					// 奥行きだけを書く
 	HUZX3DMATRIX	base;					// 置く場所を、カメラから見たもの
 	MATRIX			*matrices;				// ボーンごとの、行列のコマンド。huzx3dRender の間だけ使う
 
@@ -124,6 +125,7 @@ typedef struct _X3D {
 	int				colorMax;				// 明るさが最大の色
 	int				isDrawing;				// コマンドの列が動いている
 	int				isFlipping;				// 画面の切り替えを頼んである
+	volatile int	flipCount;				// 切り替わったのを確かめた回数
 	int				isWorking;				// HuC6273 を待つ間に、またがる三角形の計算を進める
 	int				runBank;				// 最後に動かしたコマンドの列の、バンク
 	int				flipBank;				// 画面を切り替えるコマンドの列

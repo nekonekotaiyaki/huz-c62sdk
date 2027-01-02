@@ -13,7 +13,7 @@
 //
 // 受け持つのは HuC6273 と、材質の色（HuC6261 のパレット）だけ。画面の重なり（NT_PRIORITY0 など）や、ほかのチップは、
 // アプリが決める。割り込みは使わない
-// Init から Exit までの間は、HuC6273 のレジスタ（aurora_*）を、アプリが直接触らないこと。頼んだものが、裏で動いている
+// Init から Exit までの間は、HuC6273 のレジスタ（aurora_*）を、アプリが直接書かないこと。頼んだものが、裏で動いている
 // ひざなど、2つ以上のボーンにまたがる三角形は、HuC6273 を待つ間に、CPU が頂点を動かす。多いほど、CPU の時間を使う
 // 1つのモデルで、またがる三角形のコマンドが 16384 語（頂点で 2000 くらい）を超えると、モデルは作れない
 // ファイル（.amdl .amot .apic .clpk）は、huz-c62tool の modelconv と imageconv、huz-AME で作る。4バイトの境目に置くこと。
@@ -65,6 +65,8 @@ HUZX3DMATERIAL *huzx3dCreateColorMaterial(int color, const unsigned short *clpk)
 HUZX3DMODEL *huzx3dCreateModel(const unsigned short *amdl);
 void huzx3dSetMaterial(HUZX3DMODEL *model, int no, HUZX3DMATERIAL *material);	// no は、modelconv が表示する材質の番号
 void huzx3dSetWorld(HUZX3DMODEL *model, const HUZX3DMATRIX *world);				// 置く場所と向き
+void huzx3dSetMask(HUZX3DMODEL *model, int isMask);							// 0 以外なら、絵を出さずに、奥行きだけを書く。材質は要らない。この後ろにあるものが隠れて、
+																		// HuC6273 の下の画面（KING の BG など）が見える。BG で描いた床や壁に、3D のものを隠させるのに使う
 int huzx3dGetBone(const HUZX3DMODEL *model, const char *name);					// ボーンの番号。なければ -1
 void huzx3dGetBoneMatrix(const HUZX3DMODEL *model, int bone, HUZX3DMATRIX *out);	// 世界の中での、ボーンの向きと位置。物を持たせるのに使う
 
@@ -85,6 +87,8 @@ void huzx3dSetLight(int no, const HUZX3DLIGHT *light);					// no は 0 か 1。l
 int huzx3dAddRenderOrder(HUZX3DMODEL *model);							// いっぱいなら -1。手前のものから並べると、速い
 void huzx3dRender(void);												// 並べた順に描いて、並びを空にする
 void huzx3dPresent(void);												// 描き終わったら、帰線期間に画面を切り替えるように頼む
+int huzx3dGetFlipCount(void);											// 画面が切り替わったのを、ライブラリが確かめた回数。切り替えに合わせて、ほかのチップの画面を替えるのに使う
+																		// 切り替わってから確かめるまでの間は、AURORA_IRQ_STATUS の AURORA_IRQ_PE_SYNC が立っている。割り込みの中で見てもよい
 void huzx3dWait(void);													// 頼んだものが、全部終わるのを待つ。HuC6273 を直接使う前に呼ぶ
 
 // 計算
