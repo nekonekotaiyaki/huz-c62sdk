@@ -1,0 +1,195 @@
+{
+	"materials": [
+		{
+			"no": 1,
+			"name": "体",
+			"isHard": false,
+			"points": [
+				{
+					"at": 0,
+					"color": 7801
+				},
+				{
+					"at": 0.35,
+					"color": 17529
+				},
+				{
+					"at": 0.7,
+					"color": 32362
+				},
+				{
+					"at": 1,
+					"color": 40554
+				}
+			]
+		},
+		{
+			"no": 2,
+			"name": "首",
+			"isHard": false,
+			"points": [
+				{
+					"at": 0,
+					"color": 5000
+				},
+				{
+					"at": 0.35,
+					"color": 11897
+				},
+				{
+					"at": 0.7,
+					"color": 22649
+				},
+				{
+					"at": 1,
+					"color": 32874
+				}
+			]
+		},
+		{
+			"no": 3,
+			"name": "足とくちばし",
+			"isHard": false,
+			"points": [
+				{
+					"at": 0,
+					"color": 11129
+				},
+				{
+					"at": 0.35,
+					"color": 26985
+				},
+				{
+					"at": 0.7,
+					"color": 46170
+				},
+				{
+					"at": 1,
+					"color": 61033
+				}
+			]
+		},
+		{
+			"no": 4,
+			"name": "目",
+			"isHard": false,
+			"points": [
+				{
+					"at": 0,
+					"color": 136
+				},
+				{
+					"at": 0.7,
+					"color": 6280
+				},
+				{
+					"at": 0.8,
+					"color": 12680
+				},
+				{
+					"at": 0.9,
+					"color": 65416
+				},
+				{
+					"at": 1,
+					"color": 65416
+				}
+			]
+		},
+		{
+			"no": 5,
+			"name": "葉",
+			"isHard": false,
+			"points": [
+				{
+					"at": 0,
+					"color": 8823
+				},
+				{
+					"at": 0.35,
+					"color": 19814
+				},
+				{
+					"at": 0.7,
+					"color": 36182
+				},
+				{
+					"at": 1,
+					"color": 49239
+				}
+			]
+		},
+		{
+			"no": 6,
+			"name": "草1",
+			"isHard": false,
+			"points": [
+				{
+					"at": 0,
+					"color": 9336
+				},
+				{
+					"at": 0.35,
+					"color": 20583
+				},
+				{
+					"at": 0.7,
+					"color": 38743
+				},
+				{
+					"at": 1,
+					"color": 38743
+				}
+			]
+		},
+		{
+			"no": 7,
+			"name": "草2",
+			"isHard": false,
+			"points": [
+				{
+					"at": 0,
+					"color": 8312
+				},
+				{
+					"at": 0.35,
+					"color": 18535
+				},
+				{
+					"at": 0.7,
+					"color": 35415
+				},
+				{
+					"at": 1,
+					"color": 35415
+				}
+			]
+		}
+	],
+	"no": 1,
+	"reserved": [],
+	"light": {
+		"ambient": 0.2,
+		"lights": [
+			{
+				"x": -0.46,
+				"y": 0.6,
+				"z": 0.655,
+				"diffuse": 0.5,
+				"specular": 0.35
+			},
+			{
+				"x": 0.82,
+				"y": 0.1,
+				"z": -0.56,
+				"diffuse": 0.25,
+				"specular": 0,
+				"isOff": true
+			}
+		]
+	},
+	"steps": 16,
+	"shape": "sphere",
+	"detail": 16,
+	"texture": null
+}
