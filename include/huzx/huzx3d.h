@@ -64,6 +64,8 @@ HUZX3DMATERIAL *huzx3dCreateColorMaterial(int color, const unsigned short *clpk)
 void huzx3dSetMaterialHoles(HUZX3DMATERIAL *material, int holes);								// 網目にして、下を透かす。影などに使う。4x4 ドットのうち描かない所のビット（左上から右へ、ビット0、1……）。
 																								// 0 なら網目なし。HUZX3D_HOLES_HALF は、1つおき
 #define	HUZX3D_HOLES_HALF		(0xA5A5)
+void huzx3dSetMaterialTwoSided(HUZX3DMATERIAL *material, int isTwoSided);						// 0 以外なら、裏向きの面も描く。髪やリボンなど、薄いものに使う。初めは 0。
+																																// 頂点は増えないが、描くドットは増える。裏向きの面の明るさは、表と同じになる
 
 // モデル。作れなければ 0。同じファイルから何個作っても、形は1つだけ置かれる
 HUZX3DMODEL *huzx3dCreateModel(const unsigned short *amdl);

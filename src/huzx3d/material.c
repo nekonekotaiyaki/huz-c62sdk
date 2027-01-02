@@ -139,3 +139,14 @@ void huzx3dSetMaterialHoles(HUZX3DMATERIAL *material, int holes)
 {
 	material->holes = holes;
 }
+//--------------------------------------------------------------------------------------------------
+// huzx3dSetMaterialTwoSided
+// Desc		: 裏向きの面も描くかどうかを決める
+// Param	: 材質
+//			: 0 以外なら、裏向きの面も描く
+// Return	: なし
+//--------------------------------------------------------------------------------------------------
+void huzx3dSetMaterialTwoSided(HUZX3DMATERIAL *material, int isTwoSided)
+{
+	material->isTwoSided = (isTwoSided != 0);
+}

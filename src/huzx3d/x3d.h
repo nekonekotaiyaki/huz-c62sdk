@@ -15,7 +15,7 @@
 #define	MATRIX_WORDS		(17)			// 座標の行列のコマンド
 #define	NORMAL_WORDS		(10)			// 法線の行列のコマンド
 #define	MODEL_WORDS			(MATRIX_WORDS + NORMAL_WORDS)
-#define	TE_CONTROL			(AURORA_TE_IC_MODE | AURORA_TE_LIGHT_ON | AURORA_TE_SPECULAR_ON | AURORA_TE_CULL_BACK)	// 網目なしなら、AURORA_TE_MESH_OFF を足す
+#define	TE_CONTROL			(AURORA_TE_IC_MODE | AURORA_TE_LIGHT_ON | AURORA_TE_SPECULAR_ON)	// 網目なしなら AURORA_TE_MESH_OFF、片面なら AURORA_TE_CULL_BACK を足す
 #define	WORDS(array)		(sizeof(array) / sizeof((array)[0]))
 
 // 明るさは、光の計算で決める。絵には、色の番号だけが入っている
@@ -32,6 +32,7 @@ struct _HUZX3DMATERIAL {
 	int		offset;							// 絵の、バンクの中での縦の位置
 	int		color;							// 光の計算をする色。明るさは最大
 	int		holes;							// 網目の、描かない所。0 なら網目なし
+	int		isTwoSided;						// 裏向きの面も描く
 };
 
 // 部品。コマンドの列は、テクスチャのメモリに置いてある
@@ -127,6 +128,7 @@ typedef struct _X3D {
 	int				colorMax;				// 明るさが最大の色
 	int				isDrawing;				// コマンドの列が動いている
 	int				holes;					// 今の網目
+	int				isTwoSided;				// 今、裏向きの面も描くか
 	int				isFlipping;				// 画面の切り替えを頼んである
 	volatile int	flipCount;				// 切り替わったのを確かめた回数
 	int				isWorking;				// HuC6273 を待つ間に、またがる三角形の計算を進める
